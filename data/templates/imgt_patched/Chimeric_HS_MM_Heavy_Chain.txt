@@ -1,0 +1,17 @@
+Chimeric HS MM Heavy Chain->
+    Segment->
+        Path      : Chimeric_HS_MM_IGHV.fasta
+        Name      : IGHV
+        Identifier: ^((?:HS_|MM_|SHARED_HS_MM_)?[a-zA-Z]+\d*[\w-]*)
+    <-
+    Segment->
+        Path      : Chimeric_HS_MM_IGHJ.fasta
+        Name      : IGHJ
+        Identifier: ^((?:HS_|MM_|SHARED_HS_MM_)?[a-zA-Z]+\d*[\w-]*)
+    <-
+    Segment->
+        Path      : Chimeric_HS_MM_IGHC.fasta
+        Name      : IGHC
+        Identifier: ^((?:HS_|MM_|SHARED_HS_MM_)?[a-zA-Z]+\d*[\w-]*)
+    <-
+<-

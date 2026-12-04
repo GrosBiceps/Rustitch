@@ -1,0 +1,17 @@
+Chimeric HS MM Light Chain->
+    Segment->
+        Path      : Chimeric_HS_MM_IGKV,IGLV.fasta
+        Name      : IGLV
+        Identifier: ^((?:HS_|MM_|SHARED_HS_MM_)?[a-zA-Z]+\d*[\w-]*)
+    <-
+    Segment->
+        Path      : Chimeric_HS_MM_IGKJ,IGLJ.fasta
+        Name      : IGLJ
+        Identifier: ^((?:HS_|MM_|SHARED_HS_MM_)?[a-zA-Z]+\d*[\w-]*)
+    <-
+    Segment->
+        Path      : Chimeric_HS_MM_IGKC,IGLC.fasta
+        Name      : IGLC
+        Identifier: ^((?:HS_|MM_|SHARED_HS_MM_)?[a-zA-Z]+\d*[\w-]*)
+    <-
+<-

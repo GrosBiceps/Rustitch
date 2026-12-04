@@ -8,6 +8,8 @@
 pub mod alignment;
 pub mod ambiguity;
 pub mod batchfile;
+pub mod cli;
+pub mod diff;
 pub mod enforce_unique;
 pub mod fast_match;
 pub mod helper;
@@ -25,11 +27,18 @@ use std::time::Instant;
 
 use batchfile::ReportFile;
 
-/// `Report.ReportParameter.CreateName` ({date}/{time}/{datetime} are not supported by the minimal port)
+/// Version of the C# Stitch this port reproduces.
+pub const STITCH_VERSION: &str = "1.5.0";
+
+/// `Report.ReportParameter.CreateName`
 fn create_name(run: &batchfile::Run, input: &str) -> String {
+    let now = chrono::Local::now();
     input
         .replace("{alph}", "NoAlphabet")
         .replace("{name}", &run.runname)
+        .replace("{date}", &now.format("%Y-%m-%d").to_string())
+        .replace("{time}", &now.format("%H-%M-%S").to_string())
+        .replace("{datetime}", &now.format("%Y-%m-%d@%H-%M-%S").to_string())
 }
 
 /// Runs a batchfile: parse, TemplateMatching, Recombine and FASTA/CSV reports.

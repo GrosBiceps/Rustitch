@@ -26,6 +26,9 @@ use crate::tree::{create_tree, protein_hierarchy_tree, NodeData, Tree};
 /// Version shown in the footer (the C# shows its assembly informational version).
 pub const VERSION: &str = concat!("1.5.0+rustitch-", env!("CARGO_PKG_VERSION"));
 
+/// `--compat`: footer exactly as the C# Stitch report (no Rustitch line).
+pub static COMPAT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub struct HtmlReport<'a> {
     pub run: &'a Run,
     /// Phylogenetic trees (`Segment.ScoreHierarchy`) per TM group and segment, built in TemplateMatching order.
@@ -887,9 +890,28 @@ impl<'a> HtmlReport<'a> {
         );
         html.content(".");
         html.close("p");
+        if !COMPAT.load(Ordering::SeqCst) {
+            html.open("p", "class='rustitch'");
+            html.content("Generated with ");
+            html.oac(
+                "a",
+                "href='https://github.com/GrosBiceps/Rustitch' target='_blank'",
+                "Rustitch",
+            );
+            html.content(", a Rust port of Stitch producing the same results.");
+            html.close("p");
+        }
         html.open("p", "");
         html.content("Version: ");
-        html.oac("span", "class='version'", VERSION);
+        html.oac(
+            "span",
+            "class='version'",
+            if COMPAT.load(Ordering::SeqCst) {
+                "1.5.0"
+            } else {
+                VERSION
+            },
+        );
         html.content(" please mention this if you send in a bug report.");
         html.close("p");
         html.close("footer");
@@ -1001,51 +1023,53 @@ fn max_by_first(ts: &[Template], f: impl Fn(&Template) -> f64) -> &Template {
     best
 }
 
-/// `CopyAssets()`: images and assets next to the executable (or in a parent folder of it).
-fn copy_assets(target: &Path) {
-    let exe = std::env::current_exe().ok();
-    let mut roots: Vec<PathBuf> = Vec::new();
-    if let Ok(dir) = std::env::var("STITCH_ASSETS_ROOT") {
-        roots.push(PathBuf::from(dir));
-    }
-    if let Some(mut d) = exe.and_then(|e| e.parent().map(|p| p.to_path_buf())) {
-        loop {
-            roots.push(d.clone());
-            if !d.pop() {
-                break;
-            }
-        }
-    }
-    let find = |dir: &str, name: &str| {
-        roots
-            .iter()
-            .map(|r| r.join(dir).join(name))
-            .find(|p| p.exists())
-    };
-    for name in ["export_pdf_example.png", "ion_overview.svg", "favicon.ico"] {
-        // The reference build had no images folder next to the executable: copy only when present there.
-        if let Some(src) = std::env::var("STITCH_ASSETS_ROOT")
-            .ok()
-            .map(|r| PathBuf::from(r).join("images").join(name))
-            .filter(|p| p.exists())
-        {
-            let _ = std::fs::copy(src, target.join(name));
-        } else {
-            eprintln!("Warning: Could not find asset images/{}", name);
-        }
-    }
-    for name in [
-        "styles.css",
-        "script.js",
+/// Report assets embedded in the binary (no external files needed).
+const ASSETS: &[(&str, &[u8])] = &[
+    (
+        "export_pdf_example.png",
+        include_bytes!("../../../images/export_pdf_example.png"),
+    ),
+    (
+        "ion_overview.svg",
+        include_bytes!("../../../images/ion_overview.svg"),
+    ),
+    ("favicon.ico", include_bytes!("../../../images/favicon.ico")),
+    ("styles.css", include_bytes!("../../../assets/styles.css")),
+    ("script.js", include_bytes!("../../../assets/script.js")),
+    (
         "Roboto-Regular.ttf",
+        include_bytes!("../../../assets/Roboto-Regular.ttf"),
+    ),
+    (
         "Roboto-Medium.ttf",
+        include_bytes!("../../../assets/Roboto-Medium.ttf"),
+    ),
+    (
         "RobotoMono-VariableFont.ttf",
-    ] {
-        match find("assets", name) {
-            Some(src) => {
-                let _ = std::fs::copy(src, target.join(name));
-            }
-            None => eprintln!("Warning: Could not find asset assets/{}", name),
+        include_bytes!("../../../assets/RobotoMono-VariableFont.ttf"),
+    ),
+];
+
+/// `CopyAssets()`: writes the embedded images and assets into the report folder. A folder given in the
+/// environment variable `STITCH_ASSETS_ROOT` (with `assets/` and `images/`) overrides the embedded files.
+fn copy_assets(target: &Path) {
+    let root = std::env::var("STITCH_ASSETS_ROOT").ok().map(PathBuf::from);
+    for (name, bytes) in ASSETS {
+        let dir = if name.ends_with(".png") || name.ends_with(".svg") || name.ends_with(".ico") {
+            "images"
+        } else {
+            "assets"
+        };
+        let external = root
+            .as_ref()
+            .map(|r| r.join(dir).join(name))
+            .filter(|p| p.exists());
+        let result = match external {
+            Some(src) => std::fs::copy(src, target.join(name)).map(|_| ()),
+            None => std::fs::write(target.join(name), bytes),
+        };
+        if let Err(e) = result {
+            eprintln!("Warning: could not copy asset {}: {}", name, e);
         }
     }
 }

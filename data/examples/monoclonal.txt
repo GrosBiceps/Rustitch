@@ -1,0 +1,50 @@
+-Rustitch example: monoclonal antibody (Herceptin), PEAKS X+ de novo reads, updated IMGT templates (igpipe patched)
+Version         : 1.5
+Runname         : Monoclonal Herceptin
+
+Input ->
+    Peaks ->
+        Path     : 200305_HER_test_04_DENOVO.csv
+        Format   : X+
+        Name     : 01
+        CutoffALC: 95
+    <-
+<-
+
+TemplateMatching ->
+    EnforceUnique      : 0.9
+    CutoffScore        : 10
+    AmbiguityThreshold : 0.9
+
+    include!(../alphabets/mass_alphabet.txt)
+
+    Segments->
+        include!(../templates/imgt_patched/Homo_sapiens_Heavy_Chain.txt)
+        include!(../templates/imgt_patched/Homo_sapiens_Light_Chain.txt)
+        include!(../templates/imgt_patched/common_contaminants.txt)
+    <-
+<-
+
+Recombine->
+    N          : 1
+    CutoffScore: 10
+    Order->
+        Homo sapiens Heavy Chain: IGHV * IGHJ IGHC
+        Homo sapiens Light Chain: IGLV IGLJ IGLC
+    <-
+<-
+
+Report ->
+    Folder: results/{datetime} {name}/
+    HTML ->
+        Path: report-monoclonal.html
+    <-
+    FASTA ->
+        Path: report-monoclonal-rec.fasta
+        OutputType: Recombine
+    <-
+    CSV ->
+        Path: report-monoclonal-rec.csv
+        OutputType: Recombine
+    <-
+<-

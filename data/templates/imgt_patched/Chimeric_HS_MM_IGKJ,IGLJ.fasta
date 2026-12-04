@@ -1,0 +1,40 @@
+>HS_IGKJ1
+(CDR3 WT)(Conserved FG)Q(Conserved G)TKVEIK
+>HS_IGKJ2
+(CDR3 YT)(Conserved FG)Q(Conserved G)TKLEIK
+>HS_IGKJ3
+(CDR3 FT)(Conserved FG)P(Conserved G)TKVDIK
+>HS_IGKJ4
+(CDR3 LT)(Conserved FG)G(Conserved G)TKVEIK
+>HS_IGKJ5
+(CDR3 IT)(Conserved FG)Q(Conserved G)TRLEIK
+>HS_IGLJ1
+(CDR3 YV)(Conserved FG)T(Conserved G)TKVTVL
+>HS_IGLJ2
+(CDR3 VV)(Conserved FG)G(Conserved G)TKLTVL
+>HS_IGLJ6
+(CDR3 NV)(Conserved FG)S(Conserved G)TKVTVL
+>HS_IGLJ7
+(CDR3 AV)(Conserved FG)G(Conserved G)TQLTVL
+>SHARED_HS_MM_IGLJ2B__IGLJ1
+(CDR3 WV)(Conserved FG)G(Conserved G)TKLTVL
+>HS_IGLJ4
+(CDR3 FV)(Conserved FG)G(Conserved G)TQLIIL
+>HS_IGLJ5
+(CDR3 WV)(Conserved FG)E(Conserved G)TELTVL
+>MM_IGKJ1
+(CDR3 WT)(Conserved FG)G(Conserved G)TKLEIK
+>MM_IGKJ2
+(CDR3 YT)(Conserved FG)G(Conserved G)TKLEIK
+>MM_IGKJ4
+(CDR3 FT)(Conserved FG)S(Conserved G)TKLEIK
+>MM_IGKJ5
+(CDR3 LT)(Conserved FG)A(Conserved G)TKLELK
+>MM_IGLJ2
+(CDR3 YV)(Conserved FG)G(Conserved G)TKVTVL
+>MM_IGLJ3
+(CDR3 FI)(Conserved FG)S(Conserved G)TKVTVL
+>MM_IGKJ3
+(CDR3 IT)(Conserved FS)D(Conserved G)TRLEIK
+>MM_IGLJ4
+(CDR3 WV)(Conserved FG)G(Conserved G)TRLTVL

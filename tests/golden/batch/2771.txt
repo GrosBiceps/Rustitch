@@ -1,0 +1,59 @@
+-Run Info---------------
+Version    : 1.3
+
+- Here the input can be defined, this will be used in the TemplateMatching and Recombine steps
+Input ->
+    Peaks ->
+        Path     : ../../../../benchmark/2771.csv
+        Format   : X+
+        Name     : 01
+        CutoffALC: 85
+    <-
+<-
+
+TemplateMatching ->
+    EnforceUnique: True
+    CutoffScore  : 10
+
+    include!(../../../../alphabets/mass_alphabet.txt)
+
+    Segments->
+        include!(../../../../templates/Homo_sapiens_Heavy_Chain.txt)
+        include!(../../../../templates/Homo_sapiens_Light_Chain.txt)
+    <-
+<-
+
+Recombine->
+    -Pick the <n> highest scoring templates from each segment
+    N: 1
+
+    -Separated by whitespace means directly attached
+    -Separated by * means with a gap attached
+    Order->
+        Homo sapiens Heavy Chain: IGHV * IGHJ IGHC
+        Homo sapiens Light Chain: IGLV IGLJ IGLC
+    <-
+<-
+
+Report ->
+    Folder: ../out/2771/
+    HTML ->
+        Path: report.html
+    <-
+    FASTA ->
+        Path: tm.fasta
+        OutputType: TemplateMatching
+    <-
+    CSV ->
+        Path: tm.csv
+        OutputType: TemplateMatching
+    <-
+    FASTA ->
+        Path: rec.fasta
+        OutputType: Recombine
+    <-
+    CSV ->
+        Path: rec.csv
+        OutputType: Recombine
+    <-
+<-

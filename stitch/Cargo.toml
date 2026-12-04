@@ -1,6 +1,6 @@
 [package]
 name = "stitch"
-version = "1.5.0"
+version = "0.9.0"
 edition = "2021"
 description = "Rust port of Stitch (template-based assembly of de novo peptides)"
 
@@ -8,8 +8,13 @@ description = "Rust port of Stitch (template-based assembly of de novo peptides)
 path = "src/lib.rs"
 
 [[bin]]
+name = "rustitch"
+path = "src/bin/rustitch.rs"
+
+# Same program under the Stitch name, as a drop-in replacement in existing pipelines (`stitch run <batchfile>`)
+[[bin]]
 name = "stitch"
-path = "src/main.rs"
+path = "src/bin/stitch.rs"
 
 [dependencies]
 rayon = "1"
