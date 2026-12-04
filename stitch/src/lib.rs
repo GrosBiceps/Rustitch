@@ -15,6 +15,7 @@ pub mod fast_match;
 pub mod helper;
 pub mod html;
 pub mod open_reads;
+pub mod progress;
 pub mod read;
 pub mod report;
 pub mod run;
@@ -47,10 +48,17 @@ pub fn run_batchfile(
     path: &Path,
     threads: Option<usize>,
     out: Option<&Path>,
-    _quiet: bool,
+    quiet: bool,
 ) -> Result<Vec<(String, f64)>, String> {
+    progress::QUIET.store(quiet, std::sync::atomic::Ordering::Relaxed);
     let t0 = Instant::now();
+    progress::step(&format!("Reading batchfile and input: {}", path.display()));
     let run = batchfile::parse(path)?;
+    progress::step(&format!(
+        "  {} reads, {} template groups",
+        run.reads.len(),
+        run.template_matching.segments.len()
+    ));
     let parse = t0.elapsed().as_secs_f64();
     let n = threads.unwrap_or(run.max_cores).max(1);
     let pool = rayon::ThreadPoolBuilder::new()
@@ -58,6 +66,7 @@ pub fn run_batchfile(
         .build()
         .map_err(|e| e.to_string())?;
     let mut timings = run::Timings::default();
+    progress::step("Assembling");
     let mut asm = pool.install(|| run::calculate(&run, &mut timings));
     let t1 = Instant::now();
     let folder = match out {

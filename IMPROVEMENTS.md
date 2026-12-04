@@ -15,6 +15,8 @@ against the C# version (`rustitch diff`). Anything that changes results must be 
 | Drop-in | A `stitch` binary with the same `run <batchfile>` interface. |
 | Report paths | `{date}`, `{time}`, `{datetime}`, `{name}` as in Stitch. |
 | Errors | Unsupported batchfile keys fail with an explicit message instead of being silently ignored. |
+| Progress | Steps and percentage on stderr (`-q` to silence). |
+| `--no-asides` | Opt-in: HTML main page only, without the thousands of detail pages (big datasets). |
 
 ## Proposed (opt-in, would change results — need a decision)
 
@@ -31,8 +33,5 @@ against the C# version (`rustitch diff`). Anything that changes results must be 
 3. **Raw data / I-L disambiguation**: Casanovo/PEAKS spectra from MGF/mzML (via `mzdata`/`rustyms`) to support
    `RawDataDirectory` and `XleDisambiguation`. Requires porting the HeckLib based fragment annotation and checking
    it against Stitch on real data.
-4. **Progress display** on stderr (reads aligned, ETA) for long runs.
-5. **`--no-asides`**: skip the per-read/per-template detail pages for very large datasets (the main page stays
-   identical).
-6. **Further speed**: a bit-parallel or SIMD DP over several templates at once; memory streaming for very large
+4. **Further speed**: a bit-parallel or SIMD DP over several templates at once; memory streaming for very large
    inputs. Only worthwhile on bigger datasets (current runs are 2–25 s).

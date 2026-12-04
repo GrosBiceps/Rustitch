@@ -26,6 +26,9 @@ use crate::tree::{create_tree, protein_hierarchy_tree, NodeData, Tree};
 /// Version shown in the footer (the C# shows its assembly informational version).
 pub const VERSION: &str = concat!("1.5.0+rustitch-", env!("CARGO_PKG_VERSION"));
 
+/// `--no-asides`: do not write the read/template detail pages (opt-in, changes the report folder).
+pub static NO_ASIDES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// `--compat`: footer exactly as the C# Stitch report (no Rustitch line).
 pub static COMPAT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -1004,7 +1007,10 @@ impl<'a> HtmlReport<'a> {
         };
         let timestamp = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
         let main = report.create_main(asm, &timestamp);
-        report.create_asides(asm)?;
+        if !NO_ASIDES.load(Ordering::SeqCst) {
+            crate::progress::step("  HTML detail pages");
+            report.create_asides(asm)?;
+        }
         crate::report::save(filename, &main)
     }
 }

@@ -17,7 +17,8 @@ Options for run:
   -o, --out DIR     write all reports into DIR instead of the batchfile Report Folder
   --compat          HTML footer exactly as Stitch (no Rustitch mention), for strict diffs
   --timings         print the time of each step
-  -q, --quiet       no warnings";
+  --no-asides       HTML report without the per read/template detail pages (faster on big datasets)
+  -q, --quiet       no progress messages or warnings";
 
 /// Command line entry point of both binaries (`rustitch` and `stitch`).
 pub fn main() -> ExitCode {
@@ -68,6 +69,9 @@ fn run(args: &[String]) -> ExitCode {
             }
             "--compat" => {
                 crate::html::report::COMPAT.store(true, std::sync::atomic::Ordering::SeqCst)
+            }
+            "--no-asides" => {
+                crate::html::report::NO_ASIDES.store(true, std::sync::atomic::Ordering::SeqCst)
             }
             "--quiet" | "-q" => quiet = true,
             "--timings" => timings = true,

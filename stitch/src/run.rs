@@ -46,7 +46,9 @@ fn match_all(
     segments: &[(&Segment, usize, usize)],
     threshold: f64,
     localised: bool,
+    label: &'static str,
 ) -> Vec<Vec<Match>> {
+    let counter = crate::progress::Counter::new(label, reads.len());
     // Fast path (identical results): all segments share one alphabet, so score lookups can use
     // prepared tables (see `fast_match`). Otherwise the plain `Segment.Match` transcription is used.
     let same_alphabet = segments
@@ -62,6 +64,7 @@ fn match_all(
                         row.push((*gi, *si, ti, aln));
                     }
                 }
+                counter.tick();
                 enforce_read(row, threshold, localised)
             })
             .collect();
@@ -93,6 +96,7 @@ fn match_all(
                     k += 1;
                 }
             }
+            counter.tick();
             enforce_read(row, threshold, localised)
         })
         .collect()
@@ -131,6 +135,7 @@ pub fn template_matching(run: &Run) -> Vec<(String, Vec<Segment>)> {
             &jobs,
             tm.enforce_unique,
             tm.enforce_unique_localised,
+            "Template matching",
         )
     };
 
@@ -273,7 +278,13 @@ pub fn recombine(run: &Run, groups: &mut [(String, Vec<Segment>)]) -> Vec<Segmen
             .zip(&group_index_of)
             .map(|(s, gi)| (s, *gi, 0))
             .collect();
-        match_all(&run.reads, &jobs, threshold, rec.enforce_unique_localised)
+        match_all(
+            &run.reads,
+            &jobs,
+            threshold,
+            rec.enforce_unique_localised,
+            "Recombination",
+        )
     };
     for row in rows {
         let unique = row.len() == 1;
