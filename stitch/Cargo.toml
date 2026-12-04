@@ -1,0 +1,17 @@
+[package]
+name = "stitch"
+version = "1.5.0"
+edition = "2021"
+description = "Rust port of Stitch (template-based assembly of de novo peptides)"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "stitch"
+path = "src/main.rs"
+
+[dependencies]
+rayon = "1"
+indexmap = "2"
+regex = "1"

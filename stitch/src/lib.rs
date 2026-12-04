@@ -1,0 +1,85 @@
+#![expect(
+    clippy::needless_range_loop,
+    clippy::if_same_then_else,
+    reason = "faithful transcription of the C# index loops and branch structure"
+)]
+//! Rust port of Stitch (template-based assembly of de novo peptides), transcribed from the C# sources.
+
+pub mod alignment;
+pub mod ambiguity;
+pub mod batchfile;
+pub mod enforce_unique;
+pub mod helper;
+pub mod open_reads;
+pub mod read;
+pub mod report;
+pub mod run;
+pub mod scoring_matrix;
+pub mod template;
+
+use std::path::Path;
+use std::time::Instant;
+
+use batchfile::ReportFile;
+
+/// `Report.ReportParameter.CreateName` ({date}/{time}/{datetime} are not supported by the minimal port)
+fn create_name(run: &batchfile::Run, input: &str) -> String {
+    input
+        .replace("{alph}", "NoAlphabet")
+        .replace("{name}", &run.runname)
+}
+
+/// Runs a batchfile: parse, TemplateMatching, Recombine and FASTA/CSV reports.
+/// `threads`: overrides MaxCores when given. Returns step timings (seconds) for reporting.
+pub fn run_batchfile(
+    path: &Path,
+    threads: Option<usize>,
+    out: Option<&Path>,
+    quiet: bool,
+) -> Result<Vec<(String, f64)>, String> {
+    let t0 = Instant::now();
+    let run = batchfile::parse(path)?;
+    let parse = t0.elapsed().as_secs_f64();
+    let n = threads.unwrap_or(run.max_cores).max(1);
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(n)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut timings = run::Timings::default();
+    let mut asm = pool.install(|| run::calculate(&run, &mut timings));
+    let t1 = Instant::now();
+    let folder = match out {
+        Some(o) => o.to_string_lossy().to_string(),
+        None => create_name(&run, &run.report_folder.to_string_lossy()),
+    };
+    for f in &run.report_files {
+        match f {
+            ReportFile::Html(_) => {
+                run::html_report_side_effects(&mut asm);
+                if !quiet {
+                    eprintln!("note: HTML report not implemented yet (step 3), skipped");
+                }
+            }
+            ReportFile::Fasta {
+                path,
+                minimal_score,
+                output_type,
+            } => report::save(
+                &Path::new(&folder).join(create_name(&run, path)),
+                &report::fasta(&asm, *minimal_score, *output_type),
+            )?,
+            ReportFile::Csv { path, output_type } => report::save(
+                &Path::new(&folder).join(create_name(&run, path)),
+                &report::csv(&asm, *output_type),
+            )?,
+        }
+    }
+    let reports = t1.elapsed().as_secs_f64();
+    Ok(vec![
+        ("parse+input".to_string(), parse),
+        ("template_matching".to_string(), timings.template_matching),
+        ("recombine".to_string(), timings.recombine),
+        ("reports".to_string(), reports),
+        ("total".to_string(), t0.elapsed().as_secs_f64()),
+    ])
+}
