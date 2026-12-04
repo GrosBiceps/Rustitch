@@ -9,13 +9,16 @@ pub mod alignment;
 pub mod ambiguity;
 pub mod batchfile;
 pub mod enforce_unique;
+pub mod fast_match;
 pub mod helper;
+pub mod html;
 pub mod open_reads;
 pub mod read;
 pub mod report;
 pub mod run;
 pub mod scoring_matrix;
 pub mod template;
+pub mod tree;
 
 use std::path::Path;
 use std::time::Instant;
@@ -35,7 +38,7 @@ pub fn run_batchfile(
     path: &Path,
     threads: Option<usize>,
     out: Option<&Path>,
-    quiet: bool,
+    _quiet: bool,
 ) -> Result<Vec<(String, f64)>, String> {
     let t0 = Instant::now();
     let run = batchfile::parse(path)?;
@@ -54,11 +57,9 @@ pub fn run_batchfile(
     };
     for f in &run.report_files {
         match f {
-            ReportFile::Html(_) => {
-                run::html_report_side_effects(&mut asm);
-                if !quiet {
-                    eprintln!("note: HTML report not implemented yet (step 3), skipped");
-                }
+            ReportFile::Html(path) => {
+                let file = Path::new(&folder).join(create_name(&run, path));
+                html::report::HtmlReport::save(&run, &mut asm, &file)?;
             }
             ReportFile::Fasta {
                 path,

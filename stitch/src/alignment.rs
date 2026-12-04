@@ -75,6 +75,22 @@ fn max_by_first(iter: impl Iterator<Item = (usize, i32)>) -> (usize, i32) {
     best.unwrap()
 }
 
+thread_local! {
+    static DP_BUFFER: std::cell::RefCell<Vec<AlignmentPiece>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// `ScoringMatrix.Index` of every patch ending at each position: `out[end * (p + 1) + len]`.
+pub fn patch_indices(sm: &ScoringMatrix, seq: &[u8]) -> Vec<usize> {
+    let p = sm.patch_size;
+    let mut out = vec![0usize; (seq.len() + 1) * (p + 1)];
+    for end in 1..=seq.len() {
+        for len in 1..=p.min(end) {
+            out[end * (p + 1) + len] = sm.index(&seq[end - len..end]);
+        }
+    }
+    out
+}
+
 impl Alignment {
     pub fn new(
         read_a: Arc<Read>,
@@ -83,11 +99,35 @@ impl Alignment {
         ty: AlignmentType,
         read_a_index: i32,
     ) -> Alignment {
+        // Precompute the scoring matrix index of every patch ending at each position (same values as
+        // ScoringMatrix.Index(SubSpan(index - len, len))).
+        let p = sm.patch_size;
+        let idx_a = patch_indices(sm, read_a.seq());
+        let idx_b = patch_indices(sm, read_b.seq());
+        let scorer = |ia: usize, la: usize, ib: usize, lb: usize| {
+            sm.score_idx(idx_a[ia * (p + 1) + la], idx_b[ib * (p + 1) + lb])
+        };
+        Alignment::compute(read_a, read_b, sm, ty, read_a_index, scorer)
+    }
+
+    /// The alignment itself. `scorer(index_a, len_a, index_b, len_b)` must return
+    /// `ScoringMatrix.Score(seq_a[index_a - len_a..index_a], seq_b[index_b - len_b..index_b])`.
+    pub fn compute<F: Fn(usize, usize, usize, usize) -> i8>(
+        read_a: Arc<Read>,
+        read_b: Arc<Read>,
+        sm: &ScoringMatrix,
+        ty: AlignmentType,
+        read_a_index: i32,
+        scorer: F,
+    ) -> Alignment {
         let seq_a = read_a.seq();
         let seq_b = read_b.seq();
         let (la, lb) = (seq_a.len(), seq_b.len());
         let w = lb + 1;
-        let mut matrix = vec![AlignmentPiece::default(); (la + 1) * w];
+        // DP matrix buffer reused per thread (fully reset to the default value, as a new C# array).
+        let mut matrix = DP_BUFFER.with(|b| std::mem::take(&mut *b.borrow_mut()));
+        matrix.clear();
+        matrix.resize((la + 1) * w, AlignmentPiece::default());
         let mut high: (i32, usize, usize) = (0, 0, 0);
         let gs = sm.gap_start_penalty;
         let ge = sm.gap_extend_penalty;
@@ -140,64 +180,50 @@ impl Alignment {
             }
         }
 
-        // Precompute the scoring matrix index of every patch ending at each position (same values as
-        // ScoringMatrix.Index(SubSpan(index - len, len))).
         let p = sm.patch_size;
-        let patch_index = |seq: &[u8]| -> Vec<usize> {
-            let mut out = vec![0usize; (seq.len() + 1) * (p + 1)];
-            for end in 1..=seq.len() {
-                for len in 1..=p.min(end) {
-                    out[end * (p + 1) + len] = sm.index(&seq[end - len..end]);
+        let local = ty == AlignmentType::Local;
+        let mut moves: Vec<(usize, usize)> = Vec::new();
+        for len_a in 0..=p {
+            for len_b in 0..=p {
+                if !((len_a == 0 && len_b != 1) || (len_b == 0 && len_a != 1)) {
+                    moves.push((len_a, len_b));
                 }
             }
-            out
-        };
-        let idx_a = patch_index(seq_a);
-        let idx_b = patch_index(seq_b);
-        let local = ty == AlignmentType::Local;
+        }
 
         for index_a in 1..=la {
             for index_b in 1..=lb {
                 let mut value = AlignmentPiece::default();
                 let mut first = true;
-                for len_a in 0..=p {
-                    for len_b in 0..=p {
-                        if (len_a == 0 && len_b != 1)
-                            || (len_b == 0 && len_a != 1)
-                            || len_a > index_a
-                            || len_b > index_b
+                // Same moves in the same order as the C# `for len_a { for len_b { continue if ... } }`.
+                for &(len_a, len_b) in &moves {
+                    if len_a > index_a || len_b > index_b {
+                        continue;
+                    }
+                    // SAFETY: len_a <= index_a <= la and len_b <= index_b <= lb (checked just above), so the
+                    // index is < (la + 1) * (lb + 1) = matrix.len().
+                    let previous =
+                        unsafe { *matrix.get_unchecked((index_a - len_a) * w + index_b - len_b) };
+                    let local_score: i8 = if len_a == 0 || len_b == 0 {
+                        // `seq[i] == GapChar` compares AminoAcid with a boxed char: always false in C#.
+                        if (len_a == 0 && previous.step_a == 0)
+                            || (len_b == 0 && previous.step_b == 0)
                         {
-                            continue;
-                        }
-                        let previous = matrix[(index_a - len_a) * w + index_b - len_b];
-                        let local_score: i8 = if len_a == 0 || len_b == 0 {
-                            // `seq[i] == GapChar` compares AminoAcid with a boxed char: always false in C#.
-                            if (len_a == 0 && previous.step_a == 0)
-                                || (len_b == 0 && previous.step_b == 0)
-                            {
-                                ge
-                            } else {
-                                gs
-                            }
+                            ge
                         } else {
-                            sm.score_idx(
-                                idx_a[index_a * (p + 1) + len_a],
-                                idx_b[index_b * (p + 1) + len_b],
-                            )
-                        };
-                        if local_score == 0 {
-                            continue;
+                            gs
                         }
-                        let step_score = previous.score + local_score as i32;
-                        if step_score > value.score || (first && !local) {
-                            value = AlignmentPiece::new(
-                                step_score,
-                                local_score,
-                                len_a as u8,
-                                len_b as u8,
-                            );
-                            first = false;
-                        }
+                    } else {
+                        scorer(index_a, len_a, index_b, len_b)
+                    };
+                    if local_score == 0 {
+                        continue;
+                    }
+                    let step_score = previous.score + local_score as i32;
+                    if step_score > value.score || (first && !local) {
+                        value =
+                            AlignmentPiece::new(step_score, local_score, len_a as u8, len_b as u8);
+                        first = false;
                     }
                 }
                 if value.score > high.0 {
@@ -245,6 +271,7 @@ impl Alignment {
             path.push(value);
         }
         path.reverse();
+        DP_BUFFER.with(|b| *b.borrow_mut() = matrix);
         Alignment::from_parts(read_a, read_b, path, ia, ib, score, read_a_index)
     }
 
@@ -361,6 +388,32 @@ impl Alignment {
 
     pub fn percent_identity(&self) -> f64 {
         self.identical as f64 / self.len_a as f64
+    }
+
+    /// `GetQuerySubMatch`
+    pub fn get_query_sub_match(&self, start_position: usize, length: usize) -> Vec<u8> {
+        let mut out = Vec::new();
+        let (mut pos_a, mut pos_b) = (self.start_a, self.start_b);
+        for piece in &self.path {
+            if pos_a > start_position && pos_a <= start_position + length {
+                out.extend_from_slice(&self.read_b.seq()[pos_b..pos_b + piece.step_b as usize]);
+            }
+            pos_a += piece.step_a as usize;
+            pos_b += piece.step_b as usize;
+        }
+        out
+    }
+
+    /// `Distance()`: (self score A + self score B) / 2 - Score
+    pub fn distance(&self, sm: &ScoringMatrix) -> f64 {
+        let self_score = |seq: &[u8]| -> f64 {
+            let mut sum = 0.0;
+            for a in seq {
+                sum += sm.score(&[*a], &[*a]) as f64;
+            }
+            sum
+        };
+        (self_score(self.read_a.seq()) + self_score(self.read_b.seq())) / 2.0 - self.score as f64
     }
 
     /// `GetAtTemplateIndex`

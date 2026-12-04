@@ -9,12 +9,13 @@ use rayon::prelude::*;
 use crate::alignment::{Alignment, AlignmentType};
 use crate::batchfile::{OrderPiece, Run, Trilean};
 use crate::enforce_unique::{enforce_read, Match};
+use crate::fast_match;
 use crate::helper::{dotnet_sort, Annotation};
 use crate::read::{average, NameFilter, Read};
 use crate::scoring_matrix::ScoringMatrix;
 use crate::template::{
-    align_consensus_with_template, annotate, fasta_annotation, ParentInfo, ScoringParameter,
-    Segment, Template, TemplateLocation, TemplateRef,
+    align_consensus_with_template, annotate, fasta_annotation, JoinScore, ParentInfo,
+    ScoringParameter, Segment, Template, TemplateLocation, TemplateRef,
 };
 
 /// Result of a run: TemplateMatching groups (after the in-place Recombine sort) and recombined segments.
@@ -46,13 +47,50 @@ fn match_all(
     threshold: f64,
     localised: bool,
 ) -> Vec<Vec<Match>> {
+    // Fast path (identical results): all segments share one alphabet, so score lookups can use
+    // prepared tables (see `fast_match`). Otherwise the plain `Segment.Match` transcription is used.
+    let same_alphabet = segments
+        .windows(2)
+        .all(|w| Arc::ptr_eq(&w[0].0.alphabet, &w[1].0.alphabet));
+    if segments.is_empty() || !same_alphabet {
+        return reads
+            .par_iter()
+            .map(|read| {
+                let mut row: Vec<Match> = Vec::new();
+                for (segment, gi, si) in segments {
+                    for (ti, aln) in segment.match_read(read) {
+                        row.push((*gi, *si, ti, aln));
+                    }
+                }
+                enforce_read(row, threshold, localised)
+            })
+            .collect();
+    }
+    let sm = segments[0].0.alphabet.clone();
+    let sequences: Vec<&[u8]> = segments
+        .iter()
+        .flat_map(|(s, _, _)| s.templates.iter().map(|t| t.meta.seq()))
+        .collect();
+    let (set, prepared) = fast_match::TemplateSet::new(&sm, &sequences);
     reads
         .par_iter()
         .map(|read| {
+            let table = fast_match::ReadTable::new(&sm, &set, read.seq());
             let mut row: Vec<Match> = Vec::new();
+            let mut k = 0;
             for (segment, gi, si) in segments {
-                for (ti, aln) in segment.match_read(read) {
+                for (ti, t) in segment.templates.iter().enumerate() {
+                    let aln = fast_match::align(
+                        t.meta.clone(),
+                        &prepared[k],
+                        read.clone(),
+                        &table,
+                        &sm,
+                        AlignmentType::ReadAlign,
+                        ti as i32,
+                    );
                     row.push((*gi, *si, ti, aln));
+                    k += 1;
                 }
             }
             enforce_read(row, threshold, localised)
@@ -164,6 +202,7 @@ pub fn recombine(run: &Run, groups: &mut [(String, Vec<Segment>)]) -> Vec<Segmen
         }
 
         let mut seg = Segment {
+            joining: Vec::new(),
             index: 0,
             name: "Recombined Segment".to_string(),
             alphabet: alph.clone(),
@@ -172,7 +211,7 @@ pub fn recombine(run: &Run, groups: &mut [(String, Vec<Segment>)]) -> Vec<Segmen
             scoring: ScoringParameter::Absolute,
         };
         let parent = seg.parent_info();
-        seg.templates = create_recombination_templates(
+        (seg.templates, seg.joining) = create_recombination_templates(
             groups,
             gi,
             &combinations,
@@ -217,6 +256,7 @@ pub fn recombine(run: &Run, groups: &mut [(String, Vec<Segment>)]) -> Vec<Segmen
     if !general_decoy.is_empty() {
         group_index_of.push(recombined.len());
         recombined.push(Segment {
+            joining: Vec::new(),
             index: 0,
             name: "General Decoy Segment".to_string(),
             alphabet: alph.clone(),
@@ -318,8 +358,9 @@ fn create_recombination_templates(
     parent: &ParentInfo,
     name_filter: &mut NameFilter,
     force_germline: bool,
-) -> Vec<Template> {
+) -> (Vec<Template>, Vec<JoinScore>) {
     let mut out = Vec::new();
+    let mut joining = Vec::new();
     for (i, combo) in combinations.iter().enumerate() {
         let mut s: Vec<u8> = Vec::new();
         let mut s_doc: Vec<f64> = Vec::new();
@@ -381,6 +422,9 @@ fn create_recombination_templates(
                     AlignmentType::EndAlignment,
                     0,
                 );
+                let original_s = Arc::new(Read::simple(s.clone(), None, "R", Some(s_doc.clone())));
+                let original_seq =
+                    Arc::new(Read::simple(seq.clone(), None, "R", Some(seq_doc.clone())));
                 let mut overlap = 0usize;
                 if aligned.score > 0 {
                     s = skip_last(&s, aligned.len_a as i64);
@@ -452,6 +496,16 @@ fn create_recombination_templates(
                     s.extend_from_slice(&seq);
                 }
                 groups[gi].1[index].templates[tidx].overlap = overlap;
+                let result = Arc::new(Read::simple(s.clone(), None, "R", Some(s_doc.clone())));
+                joining.push(JoinScore {
+                    group: i,
+                    index,
+                    end_alignment: aligned,
+                    seq_a: original_s,
+                    seq_b: original_seq,
+                    result,
+                    overlap,
+                });
             } else {
                 s.extend_from_slice(&seq);
                 s_doc.extend_from_slice(&seq_doc);
@@ -468,7 +522,15 @@ fn create_recombination_templates(
             &format!("REC-{}-{}", 0, i + 1),
             None,
         ));
-        out.push(Template::new(
+        let rec_meta: Vec<Arc<Read>> = t
+            .iter()
+            .map(|r| {
+                groups[r.group].1[r.segment].templates[r.template]
+                    .meta
+                    .clone()
+            })
+            .collect();
+        let mut rt = Template::new(
             "recombined",
             s,
             meta,
@@ -479,9 +541,11 @@ fn create_recombination_templates(
                 template_index: i as i32,
             },
             Some(t),
-        ));
+        );
+        rt.recombination_meta = Some(rec_meta);
+        out.push(rt);
     }
-    out
+    (out, joining)
 }
 
 impl Assembly {

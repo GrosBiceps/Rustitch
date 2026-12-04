@@ -487,3 +487,34 @@ fn name_filter_makes_safe_name() {
         assert_eq!(NameFilter::new().escape_identifier(name).0, safe);
     }
 }
+
+// ---- ParseMzTab.SubString.Split (behaviour of the C# lexer) ---------------------------------
+
+#[test]
+fn mztab_split_matches_csharp() {
+    use stitch::open_reads::mztab_split;
+    assert_eq!(
+        mztab_split("PSM\t1\tABC", '\t', -1),
+        vec!["PSM", "1", "ABC"]
+    );
+    assert_eq!(
+        mztab_split("MTD\tms_run[1]-location\tfile:///a/b.mgf\textra", '\t', 3),
+        vec!["MTD", "ms_run[1]-location", "file:///a/b.mgf\textr"]
+    );
+    // leading whitespace skipped, inner whitespace shortens the field (C# Substring(start, non-ws count))
+    assert_eq!(mztab_split("  a b,c", ',', -1), vec!["a ", "c"]);
+    assert_eq!(mztab_split("0.9,0.8", ',', -1), vec!["0.9", "0.8"]);
+}
+
+// ---- System.Random(42) (used for the phylogenetic tree outgroup) -----------------------------
+
+#[test]
+fn dotnet_random_seed_42() {
+    let mut r = stitch::helper::DotnetRandom::new(42);
+    let got: Vec<i32> = (0..20).map(|_| r.next(24)).collect();
+    // Printed by .NET 8: new Random(42).Next(24) x 20
+    assert_eq!(
+        got,
+        vec![16, 3, 3, 12, 4, 6, 17, 12, 4, 18, 5, 6, 12, 7, 9, 6, 12, 0, 19, 13]
+    );
+}

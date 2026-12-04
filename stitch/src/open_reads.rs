@@ -8,7 +8,7 @@ use indexmap::IndexMap;
 use regex::Regex;
 
 use crate::helper::{from_sloppy_pro_forma, Annotation};
-use crate::read::{NameFilter, PeaksMeta, Read, ReadKind, ReadSequence};
+use crate::read::{CasanovoMeta, FileIdent, NameFilter, PeaksMeta, Read, ReadKind, ReadSequence};
 use crate::scoring_matrix::ScoringMatrix;
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -20,6 +20,26 @@ pub fn read_lines(path: &Path) -> Result<Vec<String>> {
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&bytes);
     let text = String::from_utf8_lossy(bytes).to_string();
     Ok(split_in_lines(&text))
+}
+
+/// `ParsedFile`: lines + identifier (full path, name, SHA256 of the bytes).
+pub fn parsed_file(path: &Path, name: &str) -> Result<(Vec<String>, Arc<FileIdent>)> {
+    use sha2::{Digest, Sha256};
+    let lines = read_lines(path)?;
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let checksum: String = Sha256::digest(&bytes)
+        .iter()
+        .map(|b| format!("{:02x}", b))
+        .collect();
+    let full = std::path::absolute(path).map_err(|e| e.to_string())?;
+    Ok((
+        lines,
+        Arc::new(FileIdent {
+            path: full.to_string_lossy().to_string(),
+            name: name.to_string(),
+            checksum,
+        }),
+    ))
 }
 
 pub fn split_in_lines(text: &str) -> Vec<String> {
@@ -57,8 +77,13 @@ fn from_string(input: &str, alphabet: &ScoringMatrix, context: &str) -> Result<V
 }
 
 /// `OpenReads.Simple`
-pub fn simple(filter: &mut NameFilter, path: &Path, alphabet: &ScoringMatrix) -> Result<Vec<Read>> {
-    let lines = read_lines(path)?;
+pub fn simple(
+    filter: &mut NameFilter,
+    path: &Path,
+    name: &str,
+    alphabet: &ScoringMatrix,
+) -> Result<Vec<Read>> {
+    let (lines, ident) = parsed_file(path, name)?;
     let mut reads = Vec::new();
     for (i, content) in lines.iter().enumerate() {
         if content.is_empty() || content.starts_with('#') {
@@ -71,6 +96,7 @@ pub fn simple(filter: &mut NameFilter, path: &Path, alphabet: &ScoringMatrix) ->
             None,
         );
         r.line = Some(i);
+        r.file = Some(ident.clone());
         reads.push(r);
     }
     Ok(reads)
@@ -80,10 +106,11 @@ pub fn simple(filter: &mut NameFilter, path: &Path, alphabet: &ScoringMatrix) ->
 pub fn fasta(
     filter: &mut NameFilter,
     path: &Path,
+    name: &str,
     parse_identifier: &Regex,
     alphabet: &ScoringMatrix,
 ) -> Result<Vec<Read>> {
-    let lines = read_lines(path)?;
+    let (lines, ident) = parsed_file(path, name)?;
     let mut reads = Vec::new();
     let mut identifier_line = String::new();
     let mut sequence = String::new();
@@ -113,6 +140,8 @@ pub fn fasta(
         } else {
             return Err("Identifier Regex has invalid number of capturing groups".to_string());
         };
+        let mut meta = meta;
+        meta.file = Some(ident.clone());
         reads.push(parse_annotated_fasta(sequence, meta, alphabet)?);
         Ok(())
     };
@@ -272,7 +301,7 @@ pub struct PeaksSettings {
 }
 
 /// `int.TryParse` (NumberStyles.Integer: whitespace + leading sign).
-fn parse_int(s: &str) -> Option<i32> {
+pub fn parse_int(s: &str) -> Option<i32> {
     let t = s.trim();
     let t = t.strip_prefix('+').unwrap_or(t);
     t.parse::<i32>().ok()
@@ -282,6 +311,14 @@ fn parse_int(s: &str) -> Option<i32> {
 pub fn parse_double(s: &str) -> Option<f64> {
     let t: String = s.trim().chars().filter(|c| *c != ',').collect();
     let t = t.strip_prefix('+').unwrap_or(&t).to_string();
+    // Culture symbols (en-GB): NaN, Infinity / ∞ (case insensitive in .NET Core 3+)
+    let lower = t.to_lowercase();
+    match lower.as_str() {
+        "nan" | "-nan" => return Some(f64::NAN),
+        "infinity" | "∞" => return Some(f64::INFINITY),
+        "-infinity" | "-∞" => return Some(f64::NEG_INFINITY),
+        _ => {}
+    }
     if t.is_empty()
         || t.chars()
             .any(|c| !(c.is_ascii_digit() || matches!(c, '.' | '-' | 'e' | 'E' | '+')))
@@ -303,6 +340,7 @@ fn peaks_parse_line(
     settings: &PeaksSettings,
     filter: &mut NameFilter,
     alphabet: &ScoringMatrix,
+    file: &Arc<FileIdent>,
 ) -> Result<Option<Read>> {
     let pf = &settings.format;
     let fields = split_line(line, settings.separator);
@@ -339,6 +377,7 @@ fn peaks_parse_line(
     let sequence = from_string(&bare, alphabet, &original_peptide)?;
     let mut read = Read::peaks(sequence, &fields[pf.scan as usize], filter);
     read.line = Some(linenumber);
+    read.file = Some(file.clone());
     let mut meta = PeaksMeta {
         de_novo_score: -1,
         confidence: -1.0,
@@ -477,11 +516,17 @@ pub fn peaks(
     settings: &PeaksSettings,
     alphabet: &ScoringMatrix,
 ) -> Result<Vec<Read>> {
-    let lines = read_lines(&settings.path)?;
+    let (lines, ident) = parsed_file(&settings.path, &settings.name)?;
     let mut reads = Vec::new();
     for linenumber in 1..lines.len() {
-        let Some(read) =
-            peaks_parse_line(&lines[linenumber], linenumber, settings, filter, alphabet)?
+        let Some(read) = peaks_parse_line(
+            &lines[linenumber],
+            linenumber,
+            settings,
+            filter,
+            alphabet,
+            &ident,
+        )?
         else {
             continue;
         };
@@ -528,4 +573,242 @@ pub fn clean_up_input(
         }
     }
     Ok(filtered.into_values().map(Arc::new).collect())
+}
+
+// ---------------------------------------------------------------------------------------------
+// mzTab / Casanovo: `OpenReads/ParseMzTab.cs` and `OpenReads.Casanovo`
+// ---------------------------------------------------------------------------------------------
+
+/// `ParseMzTab.SubString.Split`: leading whitespace skipped, the field is `Substring(start, len)` where
+/// `len` only counts non whitespace characters (inner whitespace shortens the field, as in C#).
+/// `max_occurrence` -1 = unlimited.
+pub fn mztab_split(line: &str, pattern: char, max_occurrence: i64) -> Vec<String> {
+    let chars: Vec<char> = line.chars().collect();
+    let sub = |start: usize, len: usize| -> String { chars[start..start + len].iter().collect() };
+    let mut out = Vec::new();
+    let (mut i_start, mut len) = (0usize, 0usize);
+    let mut max = max_occurrence - 1;
+    for i in 0..chars.len() {
+        let c = chars[i];
+        if c == pattern && max != 0 {
+            max -= 1;
+            out.push(sub(i_start, len));
+            i_start = i + 1;
+            len = 0;
+        } else if c.is_whitespace() && len == 0 {
+            i_start += 1;
+        } else if c.is_whitespace() {
+            // inner whitespace: nothing updated
+        } else {
+            len += 1;
+        }
+    }
+    out.push(sub(i_start, len));
+    out
+}
+
+pub struct MzTab {
+    pub metadata: std::collections::HashMap<String, String>,
+    pub header: Vec<String>,
+    pub rows: Vec<(usize, Vec<String>)>,
+}
+
+/// `ParseMzTab.MzTabFile.Parse`
+pub fn parse_mztab(path: &Path) -> Result<MzTab> {
+    let lines = read_lines(path)?;
+    let mut metadata = std::collections::HashMap::new();
+    let mut header: Option<Vec<String>> = None;
+    let mut rows = Vec::new();
+    let err = |i: usize, m: &str| Err(format!("{} (line {} of {})", m, i + 1, path.display()));
+    for (i, line) in lines.iter().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        match line.split('\t').next().unwrap() {
+            "MTD" => {
+                let data = mztab_split(line, '\t', 3);
+                if data.len() < 3 {
+                    return err(i, "Index was out of range (MTD line)");
+                }
+                if metadata.insert(data[1].clone(), data[2].clone()).is_some() {
+                    return err(
+                        i,
+                        &format!(
+                            "An item with the same key has already been added. Key: {}",
+                            data[1]
+                        ),
+                    );
+                }
+            }
+            "PSH" => {
+                if header.is_some() {
+                    return err(i, "Cannot have multiple table headers");
+                }
+                header = Some(line.split('\t').map(|s| s.to_string()).collect());
+            }
+            "PSM" => {
+                let Some(h) = &header else {
+                    return err(i, "Missing PSH line");
+                };
+                let values = mztab_split(line, '\t', -1);
+                if values.len() != h.len() {
+                    return err(
+                        i,
+                        &format!(
+                            "Table line has incorrect number of columns, expected {} found {}.",
+                            h.len(),
+                            values.len()
+                        ),
+                    );
+                }
+                rows.push((i, values));
+            }
+            "PRH" | "PRT" | "PEH" | "PET" | "SMH" | "SML" | "COM" => {}
+            _ => return err(i, "Unrecognised mzTab line start code"),
+        }
+    }
+    let header = header.ok_or_else(|| format!("Missing PSH line in {}", path.display()))?;
+    Ok(MzTab {
+        metadata,
+        header,
+        rows,
+    })
+}
+
+#[derive(Clone, Debug)]
+pub struct CasanovoSettings {
+    pub path: std::path::PathBuf,
+    pub name: String,
+    pub cutoff_score: f64,
+    pub filter_ppm: i32,
+}
+
+/// `OpenReads.Casanovo` (no RawDataDirectory).
+pub fn casanovo(
+    filter: &mut NameFilter,
+    settings: &CasanovoSettings,
+    alphabet: &ScoringMatrix,
+) -> Result<Vec<Read>> {
+    let tab = parse_mztab(&settings.path)?;
+    let ident = parsed_file(&settings.path, &settings.name)?.1;
+    let mut raw_files = Vec::new();
+    for i in 1.. {
+        match tab.metadata.get(&format!("ms_run[{}]-location", i)) {
+            Some(p) => raw_files.push(p.clone()),
+            None => break,
+        }
+    }
+    let idx = |name: &str| tab.header.iter().position(|h| h == name);
+    let req = |name: &str| {
+        idx(name).ok_or_else(|| {
+            format!(
+                "Missing column in PSM table: '{}' ({})",
+                name,
+                settings.path.display()
+            )
+        })
+    };
+    let (seq_idx, id_idx, search_idx, score_idx, spectra_idx, charge_idx, mz_e_idx, mz_t_idx) = (
+        req("sequence")?,
+        req("PSM_ID")?,
+        req("search_engine")?,
+        req("search_engine_score[1]")?,
+        req("spectra_ref")?,
+        req("charge")?,
+        req("exp_mass_to_charge")?,
+        req("calc_mass_to_charge")?,
+    );
+    let conf_idx = idx("opt_ms_run[1]_aa_scores");
+    let dbl = |s: &str, line: usize| {
+        parse_double(s).ok_or_else(|| {
+            format!(
+                "Not a valid number: '{}' (line {} of {})",
+                s,
+                line + 1,
+                settings.path.display()
+            )
+        })
+    };
+    let int = |s: &str, line: usize| {
+        parse_int(s).ok_or_else(|| {
+            format!(
+                "Not a valid integer: '{}' (line {} of {})",
+                s,
+                line + 1,
+                settings.path.display()
+            )
+        })
+    };
+
+    let mut reads = Vec::new();
+    for (line, row) in &tab.rows {
+        let search = &row[search_idx];
+        if !(search.contains("MS:1003281")
+            && !search.contains('|')
+            && row[score_idx].to_lowercase() != "nan")
+        {
+            continue;
+        }
+        // Casanovo makes many invalid sequences, these are ignored
+        let Some((modified, _)) = from_sloppy_pro_forma(&row[seq_idx]) else {
+            continue;
+        };
+        let filtered: String = modified.chars().filter(|c| c.is_alphabetic()).collect();
+        let sequence = from_string(&filtered, alphabet, &row[seq_idx])?;
+        let score = dbl(&row[score_idx], *line)?;
+        let id = int(&row[id_idx], *line)?;
+        let confidence = match conf_idx {
+            None => Vec::new(),
+            Some(c) => mztab_split(row[c].trim_matches('"'), ',', -1)
+                .iter()
+                .map(|v| dbl(v, *line))
+                .collect::<Result<Vec<f64>>>()?,
+        };
+        let charge = crate::template::round_half_even(dbl(&row[charge_idx], *line)?) as i32;
+        let mz_e = dbl(&row[mz_e_idx], *line)?;
+        let mz_t = dbl(&row[mz_t_idx], *line)?;
+        let error_ppm = (mz_e - mz_t).abs() / mz_t * 1e6;
+        let spectra_ref = &row[spectra_idx];
+        let after_eq = spectra_ref.split_once('=').map(|x| x.1).ok_or_else(|| {
+            format!(
+                "Index was outside the bounds of the array (spectra_ref '{}')",
+                spectra_ref
+            )
+        })?;
+        let scan_id = int(after_eq, *line)?;
+        let colon = spectra_ref.find(':').ok_or("spectra_ref without ':'")?;
+        let file_idx = int(
+            spectra_ref.get(7..colon - 1).ok_or("Invalid spectra_ref")?,
+            *line,
+        )?;
+        let source_file = if file_idx == -1 {
+            "Error while finding source file index".to_string()
+        } else {
+            raw_files
+                .get((file_idx - 1) as usize)
+                .cloned()
+                .ok_or("Index was out of range (ms_run)")?
+        };
+        if score >= settings.cutoff_score
+            && (settings.filter_ppm == -1 || error_ppm <= settings.filter_ppm as f64)
+        {
+            let meta = CasanovoMeta {
+                original_sequence: modified.clone(),
+                psm_id: id,
+                search_engine: search.clone(),
+                score,
+                charge,
+                experimental_mz: mz_e,
+                theoretical_mz: mz_t,
+                source_file,
+                scan_id,
+                intensity: 0.5 + score / 2.0,
+            };
+            let mut r = Read::casanovo(sequence, confidence, filter, meta);
+            r.line = Some(*line);
+            r.file = Some(ident.clone());
+            reads.push(r);
+        }
+    }
+    Ok(reads)
 }

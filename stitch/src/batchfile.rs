@@ -7,8 +7,10 @@ use std::sync::Arc;
 
 use regex::Regex;
 
-use crate::open_reads::{self, read_lines, PeaksFileFormat, PeaksSettings, Result};
-use crate::read::{NameFilter, Read, ReadKind};
+use crate::open_reads::{
+    self, read_lines, CasanovoSettings, PeaksFileFormat, PeaksSettings, Result,
+};
+use crate::read::{FileIdent, NameFilter, Read, ReadKind};
 use crate::scoring_matrix::{AsymmetricSets, ScoringMatrix, SymmetricSets};
 use crate::template::ScoringParameter;
 
@@ -59,7 +61,12 @@ struct Tokenizer<'a> {
     pos: usize,
     context: PathBuf,
     origin: Vec<PathBuf>,
+    /// Included files in C# HashSet insertion order (nested includes first, then the file itself).
+    files: Vec<SourceFile>,
 }
+
+/// A parsed file kept for the report: lines and identifier.
+pub type SourceFile = (Vec<String>, Arc<FileIdent>);
 
 impl<'a> Tokenizer<'a> {
     fn rest(&self) -> &[char] {
@@ -193,7 +200,10 @@ impl<'a> Tokenizer<'a> {
         }
         let mut origin = self.origin.clone();
         origin.push(path.clone());
-        tokenize_file(&path, origin)
+        let (nodes, files) = tokenize_file(&path, origin)?;
+        self.files.extend(files);
+        self.files.push(open_reads::parsed_file(&path, "Included")?);
+        Ok(nodes)
     }
 
     fn main(&mut self) -> Result<Vec<Node>> {
@@ -254,7 +264,7 @@ pub fn trim_path(path: &str) -> String {
     p
 }
 
-fn tokenize_file(path: &Path, origin: Vec<PathBuf>) -> Result<Vec<Node>> {
+fn tokenize_file(path: &Path, origin: Vec<PathBuf>) -> Result<(Vec<Node>, Vec<SourceFile>)> {
     let lines = read_lines(path)?;
     let content: Vec<char> = lines.join("\n").chars().collect();
     let context = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
@@ -263,8 +273,10 @@ fn tokenize_file(path: &Path, origin: Vec<PathBuf>) -> Result<Vec<Node>> {
         pos: 0,
         context,
         origin,
+        files: Vec::new(),
     };
-    t.main()
+    let nodes = t.main()?;
+    Ok((nodes, t.files))
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -333,16 +345,25 @@ pub struct RecombineParameter {
     pub decoy: bool,
 }
 
+/// One input file of the `Input` block (in definition order).
+#[derive(Clone, Debug)]
+pub enum InputFile {
+    Peaks(PeaksSettings),
+    Casanovo(CasanovoSettings),
+}
+
 pub struct Run {
     pub runname: String,
     pub max_cores: usize,
     pub batchfile: PathBuf,
-    pub input: Vec<PeaksSettings>,
+    pub input: Vec<InputFile>,
     pub template_matching: TemplateMatchingParameter,
     pub recombine: Option<RecombineParameter>,
     pub report_folder: PathBuf,
     pub report_files: Vec<ReportFile>,
     pub name_filter: NameFilter,
+    pub batchfile_source: SourceFile,
+    pub included_files: Vec<SourceFile>,
     /// `Input.Data.Cleaned`
     pub reads: Vec<Arc<Read>>,
 }
@@ -581,9 +602,9 @@ fn parse_segment(
         .ok_or("Segment: missing parameter 'Alphabet'")?;
     let file = full_path(&path, &path_context);
     seg.templates = if path.ends_with(".fasta") {
-        open_reads::fasta(filter, &file, &identifier, alphabet)?
+        open_reads::fasta(filter, &file, &seg.name, &identifier, alphabet)?
     } else if path.ends_with(".txt") {
-        open_reads::simple(filter, &file, alphabet)?
+        open_reads::simple(filter, &file, &seg.name, alphabet)?
     } else {
         return Err(format!(
             "Invalid file format for segment '{}' (minimal parser: .fasta or .txt)",
@@ -705,6 +726,45 @@ fn parse_recombine(node: &Node) -> Result<(RecombineParameter, Vec<Node>)> {
     Ok((rec, order))
 }
 
+fn parse_casanovo(n: &Node) -> Result<CasanovoSettings> {
+    let mut c = CasanovoSettings {
+        path: PathBuf::new(),
+        name: String::new(),
+        cutoff_score: 0.0,
+        filter_ppm: -1,
+    };
+    for v in n.multi()? {
+        match v.name.as_str() {
+            "path" => {
+                c.path = full_path(v.single()?, &v.context);
+                if !c.path.exists() {
+                    return Err(format!("Could not find file '{}'", c.path.display()));
+                }
+            }
+            "name" => c.name = v.single()?.to_string(),
+            "cutoffscore" => {
+                c.cutoff_score = range(parse_double(v)?, -1.0, Some(1.0), "CutoffScore")?
+            }
+            "filterppm" => c.filter_ppm = range(parse_int(v)?, 0, None, "FilterPPM")?,
+            // Only used to load raw data (out of scope); accepted without effect.
+            "fragmentationmethod" => {}
+            "rawdatadirectory" => {
+                return Err("RawDataDirectory needs raw data (out of scope)".to_string())
+            }
+            "xledisambiguation" => {
+                if parse_bool(v.single()?) == Some(true) {
+                    return Err("XleDisambiguation needs raw data (out of scope)".to_string());
+                }
+            }
+            _ => return Err(unsupported(v, "Casanovo")),
+        }
+    }
+    if c.name.trim().is_empty() || c.path.as_os_str().is_empty() {
+        return Err("Casanovo: missing Path or Name".to_string());
+    }
+    Ok(c)
+}
+
 fn parse_peaks(n: &Node) -> Result<PeaksSettings> {
     let mut p = PeaksSettings {
         path: PathBuf::new(),
@@ -824,7 +884,8 @@ fn parse_report(n: &Node, folder: &mut Option<PathBuf>, files: &mut Vec<ReportFi
 /// `ParseCommandFile.Batch`
 pub fn parse(path: &Path) -> Result<Run> {
     let batchfile = std::path::absolute(path).map_err(|e| e.to_string())?;
-    let nodes = tokenize_file(&batchfile, vec![batchfile.clone()])?;
+    let (nodes, included_files) = tokenize_file(&batchfile, vec![batchfile.clone()])?;
+    let batchfile_source = open_reads::parsed_file(&batchfile, "Batchfile")?;
     let mut name_filter = NameFilter::new();
     let mut runname = String::new();
     let mut max_cores = std::thread::available_parallelism()
@@ -852,7 +913,8 @@ pub fn parse(path: &Path) -> Result<Run> {
             "input" => {
                 for i in n.multi()? {
                     match i.name.as_str() {
-                        "peaks" => input.push(parse_peaks(i)?),
+                        "peaks" => input.push(InputFile::Peaks(parse_peaks(i)?)),
+                        "casanovo" => input.push(InputFile::Casanovo(parse_casanovo(i)?)),
                         _ => return Err(unsupported(i, "Input")),
                     }
                 }
@@ -988,8 +1050,11 @@ pub fn parse(path: &Path) -> Result<Run> {
     // Prepare the input (TemplateMatching alphabet)
     let alphabet = tm.alphabet.clone().unwrap();
     let mut raw = Vec::new();
-    for p in &input {
-        raw.push(open_reads::peaks(&mut name_filter, p, &alphabet)?);
+    for f in &input {
+        raw.push(match f {
+            InputFile::Peaks(p) => open_reads::peaks(&mut name_filter, p, &alphabet)?,
+            InputFile::Casanovo(c) => open_reads::casanovo(&mut name_filter, c, &alphabet)?,
+        });
     }
     let reads = open_reads::clean_up_input(raw, &alphabet, &mut name_filter)?;
 
@@ -1044,6 +1109,8 @@ pub fn parse(path: &Path) -> Result<Run> {
         report_folder,
         report_files: files,
         name_filter,
+        batchfile_source,
+        included_files,
         reads,
     })
 }

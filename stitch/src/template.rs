@@ -71,6 +71,8 @@ pub struct Template {
     pub unique_matches: i32,
     pub matches: Vec<Alignment>,
     pub recombination: Option<Vec<TemplateRef>>,
+    /// MetaData of the recombination templates (for the HTML report).
+    pub recombination_meta: Option<Vec<Arc<Read>>>,
     pub location: TemplateLocation,
     pub parent: ParentInfo,
     pub overlap: usize,
@@ -102,6 +104,7 @@ impl Template {
             unique_matches: 0,
             matches: Vec::new(),
             recombination,
+            recombination_meta: None,
             location,
             parent,
             overlap: 0,
@@ -312,6 +315,32 @@ impl Template {
         })
     }
 
+    /// `Template.Gaps()`: longest insertion before every template position.
+    pub fn gaps(&self) -> Vec<usize> {
+        let mut gaps = vec![0usize; self.sequence.len() + 1];
+        for m in &self.matches {
+            let mut pos_a = m.start_a;
+            let mut gap = 0usize;
+            for piece in &m.path {
+                if piece.step_a == 0 {
+                    gap += if pos_a == m.start_a || pos_a == m.start_a + m.len_a {
+                        0
+                    } else {
+                        piece.step_b as usize
+                    };
+                } else if gap > 0 {
+                    gaps[pos_a] = gaps[pos_a].max(gap);
+                    gap = 0;
+                }
+                pos_a += piece.step_a as usize;
+            }
+            if gap > 0 {
+                gaps[pos_a] = gaps[pos_a].max(gap);
+            }
+        }
+        gaps
+    }
+
     /// Flattened consensus sequence (`ConsensusSequence().Item1.SelectMany(i => i.Sequence)`).
     pub fn consensus_flat(&self) -> Vec<u8> {
         self.consensus_sequence()
@@ -418,6 +447,17 @@ impl Template {
 }
 
 /// `Segment`
+/// `Segment.SegmentJoiningScores` entry: (Group, Index, EndAlignment, SeqA, SeqB, Result, Overlap).
+pub struct JoinScore {
+    pub group: usize,
+    pub index: usize,
+    pub end_alignment: Alignment,
+    pub seq_a: Arc<Read>,
+    pub seq_b: Arc<Read>,
+    pub result: Arc<Read>,
+    pub overlap: usize,
+}
+
 pub struct Segment {
     pub index: usize,
     pub name: String,
@@ -425,6 +465,7 @@ pub struct Segment {
     pub templates: Vec<Template>,
     pub cutoff_score: f64,
     pub scoring: ScoringParameter,
+    pub joining: Vec<JoinScore>,
 }
 
 impl Segment {
@@ -447,6 +488,7 @@ impl Segment {
         scoring: ScoringParameter,
     ) -> Segment {
         let mut s = Segment {
+            joining: Vec::new(),
             index,
             name: name.to_string(),
             alphabet,

@@ -11,9 +11,18 @@ pub type AsymmetricSets = Vec<(i8, Vec<(Vec<Vec<u8>>, Vec<Vec<u8>>)>)>;
 
 #[derive(Debug)]
 pub struct ScoringMatrix {
-    /// Flattened `sbyte[matrix_size, matrix_size]`.
-    matrix: Vec<i8>,
-    matrix_size: usize,
+    /// The C# `sbyte[matrix_size, matrix_size]` (≈387 MB for patch size 3) stored sparsely with the exact
+    /// same values: `dense` for single residue indices (0..=n), CSR rows for the rest. Absent = 0.
+    dense: Vec<i8>,
+    csr_start: Vec<u32>,
+    csr_cols: Vec<u32>,
+    csr_vals: Vec<i8>,
+    /// Same multi residue entries by column (used to build per read lookup tables).
+    csc_start: Vec<u32>,
+    csc_rows: Vec<u32>,
+    csc_vals: Vec<i8>,
+    /// Writes during construction (later writes overwrite, as in C#).
+    building: std::collections::HashMap<(usize, usize), i8>,
     /// Position of every char in the alphabet (`PositionInScoringMatrix`), -1 when absent.
     position: [i32; 256],
     /// Alphabet in definition order (keys of `PositionInScoringMatrix`).
@@ -82,8 +91,14 @@ impl ScoringMatrix {
             position[*c as usize] = i as i32;
         }
         let mut sm = ScoringMatrix {
-            matrix: vec![0i8; matrix_size * matrix_size],
-            matrix_size,
+            dense: Vec::new(),
+            csr_start: Vec::new(),
+            csr_cols: Vec::new(),
+            csr_vals: Vec::new(),
+            csc_start: Vec::new(),
+            csc_rows: Vec::new(),
+            csc_vals: Vec::new(),
+            building: std::collections::HashMap::new(),
             position,
             alphabet: alphabet.to_vec(),
             gap_start_penalty: gap_start,
@@ -95,7 +110,7 @@ impl ScoringMatrix {
         };
         for x in 0..n {
             for y in 0..n {
-                sm.matrix[(x + 1) * matrix_size + y + 1] = matrix[x * n + y];
+                sm.building.insert((x + 1, y + 1), matrix[x * n + y]);
             }
         }
 
@@ -147,7 +162,81 @@ impl ScoringMatrix {
                 len -= 1;
             }
         }
+        sm.finalize(matrix_size);
         sm
+    }
+
+    /// Builds the lookup structures from the construction writes.
+    fn finalize(&mut self, matrix_size: usize) {
+        let n1 = self.alphabet_size + 1;
+        self.dense = vec![0i8; n1 * n1];
+        let mut rows: Vec<Vec<(u32, i8)>> = Vec::new();
+        for (&(a, b), &v) in &self.building {
+            assert!(
+                a < matrix_size && b < matrix_size,
+                "Index was outside the bounds of the array."
+            );
+            if v == 0 {
+                continue;
+            }
+            if a < n1 && b < n1 {
+                self.dense[a * n1 + b] = v;
+            } else {
+                if rows.len() <= a {
+                    rows.resize(a + 1, Vec::new());
+                }
+                rows[a].push((b as u32, v));
+            }
+        }
+        self.building = std::collections::HashMap::new();
+        self.csr_start = Vec::with_capacity(rows.len() + 1);
+        self.csr_start.push(0);
+        for row in rows.iter_mut() {
+            row.sort_unstable_by_key(|e| e.0);
+            for (c, v) in row.iter() {
+                self.csr_cols.push(*c);
+                self.csr_vals.push(*v);
+            }
+            self.csr_start.push(self.csr_cols.len() as u32);
+        }
+        let mut cols: Vec<Vec<(u32, i8)>> = Vec::new();
+        for (a, row) in rows.iter().enumerate() {
+            for (b, v) in row {
+                if cols.len() <= *b as usize {
+                    cols.resize(*b as usize + 1, Vec::new());
+                }
+                cols[*b as usize].push((a as u32, *v));
+            }
+        }
+        self.csc_start = vec![0];
+        for col in &cols {
+            for (a, v) in col {
+                self.csc_rows.push(*a);
+                self.csc_vals.push(*v);
+            }
+            self.csc_start.push(self.csc_rows.len() as u32);
+        }
+    }
+
+    /// Size of the single residue index range (indices `0..n1` are empty or single residues).
+    #[inline]
+    pub fn n1(&self) -> usize {
+        self.alphabet_size + 1
+    }
+
+    /// Score of two single residue indices (`a, b < n1`).
+    #[inline]
+    pub fn dense_score(&self, a: usize, b: usize) -> i8 {
+        self.dense[a * self.n1() + b]
+    }
+
+    /// Non zero entries `(row, score)` of column `b` that involve at least one multi residue patch.
+    pub fn column(&self, b: usize) -> (&[u32], &[i8]) {
+        if b + 1 >= self.csc_start.len() {
+            return (&[], &[]);
+        }
+        let (s, e) = (self.csc_start[b] as usize, self.csc_start[b + 1] as usize);
+        (&self.csc_rows[s..e], &self.csc_vals[s..e])
     }
 
     /// `ScoringMatrix.Default()`
@@ -260,18 +349,30 @@ impl ScoringMatrix {
 
     #[inline]
     pub fn score(&self, a: &[u8], b: &[u8]) -> i8 {
-        self.matrix[self.index(a) * self.matrix_size + self.index(b)]
+        self.score_idx(self.index(a), self.index(b))
     }
 
     /// Score by precomputed indices (see `index`).
     #[inline]
     pub fn score_idx(&self, a: usize, b: usize) -> i8 {
-        self.matrix[a * self.matrix_size + b]
+        let n1 = self.alphabet_size + 1;
+        if a < n1 && b < n1 {
+            return self.dense[a * n1 + b];
+        }
+        if a + 1 >= self.csr_start.len() {
+            return 0;
+        }
+        let (s, e) = (self.csr_start[a] as usize, self.csr_start[a + 1] as usize);
+        let cols = &self.csr_cols[s..e];
+        match cols.binary_search(&(b as u32)) {
+            Ok(i) => self.csr_vals[s + i],
+            Err(_) => 0,
+        }
     }
 
     fn set_score(&mut self, a: &[u8], b: &[u8], score: i8) {
         let (ia, ib) = (self.index(a), self.index(b));
-        self.matrix[ia * self.matrix_size + ib] = score;
+        self.building.insert((ia, ib), score);
     }
 
     pub fn contains(&self, c: u8) -> bool {

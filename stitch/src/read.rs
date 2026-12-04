@@ -123,6 +123,22 @@ pub struct PeaksMeta {
     pub raw_data_directory_set: bool,
 }
 
+/// `ReadFormat.Casanovo` fields.
+#[derive(Clone, Debug, Default)]
+pub struct CasanovoMeta {
+    pub original_sequence: String,
+    pub psm_id: i32,
+    pub search_engine: String,
+    pub score: f64,
+    pub charge: i32,
+    pub experimental_mz: f64,
+    pub theoretical_mz: f64,
+    pub source_file: String,
+    pub scan_id: i32,
+    /// `Intensity = 0.5 + score / 2` (set in the constructor)
+    pub intensity: f64,
+}
+
 #[derive(Clone, Debug)]
 pub enum ReadKind {
     Simple,
@@ -131,6 +147,7 @@ pub enum ReadKind {
         annotated: Option<Vec<(Annotation, String)>>,
     },
     Peaks(Box<PeaksMeta>),
+    Casanovo(Box<CasanovoMeta>),
     Combined {
         children: Vec<Arc<Read>>,
     },
@@ -147,6 +164,8 @@ pub struct Read {
     pub kind: ReadKind,
     /// Line in the originating file (FileRange), used for error messages only.
     pub line: Option<usize>,
+    /// `FileRange.File.Identifier` (originating file), None for generated reads.
+    pub file: Option<Arc<FileIdent>>,
 }
 
 impl Read {
@@ -181,6 +200,7 @@ impl Read {
             total_area: 0.0,
             kind,
             line: None,
+            file: None,
         }
     }
 
@@ -221,6 +241,28 @@ impl Read {
 
     /// `Peaks` private constructor: positional score is the Intensity at construction time, which is 1
     /// (nameFilter not yet assigned in the base constructor).
+    /// `ReadFormat.Casanovo`: id `C{psm_id}`, positional score = aa confidences when the length fits
+    /// (otherwise the default 1.0 of the base constructor stays).
+    pub fn casanovo(
+        seq: Vec<u8>,
+        confidence: Vec<f64>,
+        filter: &mut NameFilter,
+        meta: CasanovoMeta,
+    ) -> Read {
+        let ps = vec![1.0; seq.len()];
+        let id = format!("C{}", meta.psm_id);
+        let mut r = Read::general(
+            seq,
+            ps,
+            &id,
+            Some(filter),
+            None,
+            ReadKind::Casanovo(Box::new(meta)),
+        );
+        r.sequence.set_positional_score(confidence);
+        r
+    }
+
     pub fn peaks(seq: Vec<u8>, identifier: &str, filter: &mut NameFilter) -> Read {
         let ps = vec![1.0; seq.len()];
         Read::general(
@@ -282,9 +324,18 @@ impl Read {
                     average(&v)
                 }
             }
+            ReadKind::Casanovo(c) => c.intensity,
             _ => 1.0,
         }
     }
+}
+
+/// `ReadFormat.FileIdentifier` of a parsed file: full path, given name and SHA256 checksum.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FileIdent {
+    pub path: String,
+    pub name: String,
+    pub checksum: String,
 }
 
 /// `NameFilter`: enforces unique identifiers. The C# BST only counts identical escaped names, a map is
