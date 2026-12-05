@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rustitch — Aperçu &amp; Exportation des Logos SVG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    /* Damier de transparence subtil */
+    .bg-checkerboard {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+    .svg-preview-container svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen">
+
+  <!-- Toast de notification (remplace alert()) -->
+  <div id="toast"
+       class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-message">Copié dans le presse-papiers</span>
+  </div>
+
+  <!-- En-tête minimaliste -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="header-mini-icon" class="w-9 h-9 shrink-0"></div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-slate-900 leading-tight">
+            <span class="text-[#E4401B]">Ru</span>stitch <span class="text-slate-400 font-medium text-sm ml-1">Kit SVG</span>
+          </h1>
+          <p class="text-xs text-slate-500">Antibody assembly from de novo peptides, in Rust</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          SVG vectoriel pur · Sans dépendance
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
+
+    <!-- SECTION 1 : ICÔNE -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900">1. Icône principale</h2>
+            <code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">rustitch_icon.svg</code>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">viewBox 512×512 · Fond transparent · Idéal pour crates.io, favicon et documentation</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copySvg('icon')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] rounded-xl transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copier le SVG
+          </button>
+          <button onclick="downloadSvg('icon')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#E4401B] hover:bg-[#c93514] active:scale-[0.99] rounded-xl shadow-sm transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            Télécharger rustitch_icon.svg
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-6">
+        <!-- Grille des 3 fonds (Clair, GitHub Sombre, Damier Transparent) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Fond clair -->
+          <div class="rounded-xl border border-slate-200 bg-white p-6 flex flex-col items-center justify-center gap-3">
+            <div class="w-44 h-44 svg-preview-container" data-svg="icon"></div>
+            <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Fond clair</span>
+          </div>
+          <!-- Fond GitHub Dark -->
+          <div class="rounded-xl border border-slate-800 bg-[#0D1117] p-6 flex flex-col items-center justify-center gap-3">
+            <div class="w-44 h-44 svg-preview-container" data-svg="icon"></div>
+            <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">GitHub Dark (#0D1117)</span>
+          </div>
+          <!-- Fond damier transparent -->
+          <div class="rounded-xl border border-slate-200 bg-checkerboard p-6 flex flex-col items-center justify-center gap-3">
+            <div class="w-44 h-44 svg-preview-container" data-svg="icon"></div>
+            <span class="text-[11px] font-medium text-slate-500 uppercase tracking-wider bg-white/80 px-2 py-0.5 rounded-md">Transparent</span>
+          </div>
+        </div>
+
+        <!-- Vérification de lisibilité aux petites tailles -->
+        <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Test de lisibilité (petites tailles)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Vérification de la netteté des traits pour icônes d'application et favicons.</p>
+          </div>
+          <div class="flex items-end gap-6">
+            <div class="flex flex-col items-center gap-1.5">
+              <div class="w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-xl border border-slate-200 p-2 flex items-center justify-center">
+                <div class="w-full h-full svg-preview-container" data-svg="icon"></div>
+              </div>
+              <span class="font-mono-code text-[11px] text-slate-500">128px</span>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+              <div class="w-16 h-16 bg-white rounded-xl border border-slate-200 p-1.5 flex items-center justify-center">
+                <div class="w-full h-full svg-preview-container" data-svg="icon"></div>
+              </div>
+              <span class="font-mono-code text-[11px] text-slate-500">64px</span>
+            </div>
+            <div class="flex flex-col items-center gap-1.5">
+              <div class="w-10 h-10 bg-white rounded-lg border border-slate-200 p-1 flex items-center justify-center">
+                <div class="w-8 h-8 svg-preview-container" data-svg="icon"></div>
+              </div>
+              <span class="font-mono-code text-[11px] text-slate-500">32px</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 : BANNIÈRE MODE CLAIR -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900">2. Bannière Mode Clair</h2>
+            <code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">rustitch_banner.svg</code>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">viewBox 1200×320 · Optimisée pour GitHub README (thème clair)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copySvg('bannerLight')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] rounded-xl transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copier le SVG
+          </button>
+          <button onclick="downloadSvg('bannerLight')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#E4401B] hover:bg-[#c93514] active:scale-[0.99] rounded-xl shadow-sm transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            Télécharger rustitch_banner.svg
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 bg-slate-50/70">
+        <!-- Simulation GitHub README Light -->
+        <div class="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+          <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-2 text-xs text-slate-500">
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8Z"/>
+            </svg>
+            <span class="font-mono-code font-medium text-slate-700">README.md</span>
+            <span class="text-slate-400">· Mode Clair</span>
+          </div>
+          <div class="p-6 sm:p-10 flex items-center justify-center">
+            <div class="w-full max-w-3xl svg-preview-container" data-svg="bannerLight"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3 : BANNIÈRE MODE SOMBRE -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-900">3. Bannière Mode Sombre</h2>
+            <code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">rustitch_banner_dark.svg</code>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">viewBox 1200×320 · Optimisée pour GitHub README (thème sombre #0D1117)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="copySvg('bannerDark')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] rounded-xl transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copier le SVG
+          </button>
+          <button onclick="downloadSvg('bannerDark')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#E4401B] hover:bg-[#c93514] active:scale-[0.99] rounded-xl shadow-sm transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            Télécharger rustitch_banner_dark.svg
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 sm:p-6 bg-slate-50/70">
+        <!-- Simulation GitHub README Dark -->
+        <div class="rounded-xl border border-slate-800 bg-[#0D1117] overflow-hidden shadow-xs">
+          <div class="px-4 py-2 bg-[#161B22] border-b border-slate-800 flex items-center gap-2 text-xs text-slate-400">
+            <svg class="w-3.5 h-3.5 text-slate-500" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8Z"/>
+            </svg>
+            <span class="font-mono-code font-medium text-slate-200">README.md</span>
+            <span class="text-slate-500">· Mode Sombre (#0D1117)</span>
+          </div>
+          <div class="p-6 sm:p-10 flex items-center justify-center">
+            <div class="w-full max-w-3xl svg-preview-container" data-svg="bannerDark"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Astuce GitHub <picture> -->
+    <section class="bg-slate-900 text-slate-200 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <h3 class="text-sm font-bold text-white">Intégration automatique clair / sombre dans votre README.md</h3>
+        <p class="text-xs text-slate-400">Utilisez la balise <code class="font-mono-code text-slate-200">&lt;picture&gt;</code> sur GitHub pour afficher automatiquement la bonne bannière selon le thème de l'utilisateur.</p>
+      </div>
+      <button onclick="copyReadmeSnippet()"
+              class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-100 rounded-xl transition cursor-pointer">
+        Copier le snippet HTML
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * Génère le groupe interne vectoriel de l'icône Rustitch (coordonnées 0..512).
+     * Utilisé à la fois pour rustitch_icon.svg et intégré à l'échelle dans les deux bannières.
+     * @param {Object} opts - Options de palette (mode clair ou sombre)
+     */
+    function buildIconInnerMarkup(opts = {}) {
+      const dark = Boolean(opts.dark);
+      const specBaseline = dark ? '#3B82F6' : '#3B82F6';
+      const specMajor = dark ? '#3B82F6' : '#2563EB';
+      const specMinor = dark ? '#60A5FA' : '#93C5FD';
+      const cardShadowOpacity = dark ? '0.32' : '0.11';
+
+      return `
+  <!-- 1. ARRIÈRE-PLAN : SPECTRE DE MASSE (MS/MS) -->
+  <g id="ms-spectrum">
+    <!-- Pics mineurs / isotopiques -->
+    <g fill="${specMinor}">
+      <path d="M 68,446 L 72,414 L 76,446 Z" />
+      <path d="M 112,446 L 116,396 L 120,446 Z" />
+      <path d="M 159,446 L 163,404 L 167,446 Z" />
+      <path d="M 212,446 L 216,386 L 220,446 Z" />
+      <path d="M 294,446 L 298,390 L 302,446 Z" />
+      <path d="M 348,446 L 352,402 L 356,446 Z" />
+      <path d="M 396,446 L 400,394 L 404,446 Z" />
+      <path d="M 438,446 L 442,418 L 446,446 Z" />
+    </g>
+    <!-- Pics majeurs m/z -->
+    <g fill="${specMajor}">
+      <path d="M 48,446 L 54,390 L 60,446 Z" />
+      <path d="M 88,446 L 94,322 L 100,446 Z" />
+      <path d="M 136,446 L 142,362 L 148,446 Z" />
+      <path d="M 183,446 L 189,312 L 195,446 Z" />
+      <path d="M 320,446 L 326,320 L 332,446 Z" />
+      <path d="M 370,446 L 376,358 L 382,446 Z" />
+      <path d="M 414,446 L 420,334 L 426,446 Z" />
+      <path d="M 455,446 L 461,394 L 467,446 Z" />
+    </g>
+    <!-- Ligne de base du spectre -->
+    <line x1="26" y1="446" x2="486" y2="446" stroke="${specBaseline}" stroke-width="7.5" stroke-linecap="round" />
+  </g>
+
+  <!-- 2. BADGE INCLINÉ AVEC ANTICORPS (IgG) ASSEMBLÉ DE NOVO -->
+  <g id="antibody-badge" transform="translate(256, 172) rotate(-7)">
+    <!-- Ombre portée plate et nette -->
+    <rect x="-110" y="-108" width="234" height="234" rx="35" fill="#0F172A" opacity="${cardShadowOpacity}" />
+
+    <!-- Carte principale -->
+    <rect x="-118" y="-118" width="236" height="236" rx="34" fill="#FAFAF8" stroke="#1E293B" stroke-width="11" />
+
+    <!-- Silhouette de l'anticorps en Y -->
+    <g id="antibody-y" transform="translate(0, 6)">
+      <!-- Contour subtil de la silhouette Y -->
+      <path d="M 0,84 L 0,10 M 0,10 L -56,-60 M 0,10 L 56,-60"
+            fill="none" stroke="#CBD5E1" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Remplissage bleu glacier de la silhouette Y -->
+      <path d="M 0,84 L 0,10 M 0,10 L -56,-60 M 0,10 L 56,-60"
+            fill="none" stroke="#E6EEF8" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" />
+
+      <!-- Segments peptidiques : Région Fc (tige inférieure) -->
+      <g stroke-width="10.5" stroke-linecap="round">
+        <!-- Colonne gauche -->
+        <line x1="-8.5" y1="32" x2="-8.5" y2="49" stroke="#4B72B0" />
+        <line x1="-8.5" y1="63" x2="-8.5" y2="82" stroke="#6488C4" />
+        <!-- Colonne droite -->
+        <line x1="8.5" y1="30" x2="8.5" y2="41" stroke="#6488C4" />
+        <line x1="8.5" y1="55" x2="8.5" y2="73" stroke="#4B72B0" />
+        <circle cx="8.5" cy="84" r="4.5" fill="#4B72B0" />
+      </g>
+
+      <!-- Segments peptidiques : Bras Fab gauche (rotation -38.5°) -->
+      <g transform="translate(0, 10) rotate(-38.5)" stroke-width="10.5" stroke-linecap="round">
+        <!-- Colonne gauche -->
+        <line x1="-8.5" y1="-15" x2="-8.5" y2="-35" stroke="#4B72B0" />
+        <line x1="-8.5" y1="-49" x2="-8.5" y2="-67" stroke="#E85D75" />
+        <line x1="-8.5" y1="-81" x2="-8.5" y2="-88" stroke="#F0657D" />
+        <!-- Colonne droite -->
+        <line x1="8.5" y1="-12" x2="8.5" y2="-27" stroke="#6488C4" />
+        <line x1="8.5" y1="-41" x2="8.5" y2="-58" stroke="#149E75" />
+        <line x1="8.5" y1="-72" x2="8.5" y2="-88" stroke="#E85D75" />
+      </g>
+
+      <!-- Segments peptidiques : Bras Fab droit (rotation +38.5°) -->
+      <g transform="translate(0, 10) rotate(38.5)" stroke-width="10.5" stroke-linecap="round">
+        <!-- Colonne gauche -->
+        <line x1="-8.5" y1="-12" x2="-8.5" y2="-30" stroke="#4B72B0" />
+        <line x1="-8.5" y1="-44" x2="-8.5" y2="-62" stroke="#10B981" />
+        <line x1="-8.5" y1="-76" x2="-8.5" y2="-88" stroke="#F0657D" />
+        <!-- Colonne droite -->
+        <line x1="8.5" y1="-15" x2="8.5" y2="-33" stroke="#6488C4" />
+        <line x1="8.5" y1="-47" x2="8.5" y2="-67" stroke="#E85D75" />
+        <line x1="8.5" y1="-81" x2="8.5" y2="-87" stroke="#149E75" />
+      </g>
+
+      <!-- Région charnière : Points de couture en croix ("stitch") -->
+      <g id="hinge-stitches">
+        <!-- Petits trous d'aiguille aux 4 coins de chaque croix -->
+        <g fill="#7F1D1D">
+          <circle cx="-11" cy="2" r="2.2" />
+          <circle cx="11" cy="2" r="2.2" />
+          <circle cx="-11" cy="12" r="2.2" />
+          <circle cx="11" cy="12" r="2.2" />
+          <circle cx="-11" cy="18" r="2.2" />
+          <circle cx="11" cy="18" r="2.2" />
+          <circle cx="-11" cy="28" r="2.2" />
+          <circle cx="11" cy="28" r="2.2" />
+        </g>
+        <!-- Croix rouges de couture -->
+        <g stroke="#DC2626" stroke-width="5.2" stroke-linecap="round">
+          <line x1="-11" y1="2" x2="11" y2="12" />
+          <line x1="11" y1="2" x2="-11" y2="12" />
+          <line x1="-11" y1="18" x2="11" y2="28" />
+          <line x1="11" y1="18" x2="-11" y2="28" />
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- 3. FERRIS LE CRABE RUST (ARRIÈRE + CORPS + PINCES AU PREMIER PLAN) -->
+  <g id="ferris-crab">
+    <!-- Paire de pattes arrière (rouille foncé) -->
+    <g fill="none" stroke="#9A2208" stroke-width="15" stroke-linecap="round">
+      <path d="M 182,412 Q 156,442 138,480" />
+      <path d="M 330,412 Q 356,442 374,480" />
+    </g>
+
+    <!-- Paire de pattes avant (terracotta) -->
+    <g fill="none" stroke="#C53010" stroke-width="15" stroke-linecap="round">
+      <path d="M 164,402 Q 138,426 122,458" />
+      <path d="M 348,402 Q 374,426 390,458" />
+    </g>
+
+    <!-- Bras reliant le corps aux pinces -->
+    <g fill="none" stroke="#E4401B" stroke-width="23" stroke-linecap="round">
+      <path d="M 164,368 Q 118,342 130,296" />
+      <path d="M 348,368 Q 394,332 386,274" />
+    </g>
+
+    <!-- Carapace principale (couronne géométrique à 9 pointes + pointes latérales + ventre arrondi) -->
+    <path d="
+      M 150,356
+      L 124,368 L 146,384
+      C 150,420 198,434 256,434
+      C 314,434 362,420 366,384
+      L 388,368 L 362,356
+      L 354,328 L 332,338 L 318,314 L 296,326 L 284,306 L 268,320
+      L 256,302
+      L 244,320 L 228,306 L 216,326 L 194,314 L 180,338 L 158,328
+      Z"
+      fill="#E4401B" />
+
+    <!-- Reflet plat subtil sur le haut de la carapace -->
+    <path d="M 192,342 Q 256,322 320,342"
+          fill="none" stroke="#F05936" stroke-width="5.5" stroke-linecap="round" opacity="0.65" />
+
+    <!-- Croissant d'ombre plat subtil sous le ventre -->
+    <path d="M 164,408 C 186,427 220,434 256,434 C 292,434 326,427 348,408 C 322,420 290,425 256,425 C 222,425 190,420 164,408 Z"
+          fill="#C53010" opacity="0.5" />
+
+    <!-- Visage de Ferris -->
+    <g id="ferris-face">
+      <!-- Joues rosées subtiles -->
+      <ellipse cx="195" cy="396" rx="11" ry="6" fill="#F87171" opacity="0.45" />
+      <ellipse cx="317" cy="396" rx="11" ry="6" fill="#F87171" opacity="0.45" />
+
+      <!-- Œil gauche -->
+      <ellipse cx="224" cy="381" rx="15" ry="18.5" fill="#111827" />
+      <circle cx="218.5" cy="374" r="5.2" fill="#FFFFFF" />
+      <circle cx="229.5" cy="386" r="2.1" fill="#FFFFFF" />
+
+      <!-- Œil droit -->
+      <ellipse cx="288" cy="381" rx="15" ry="18.5" fill="#111827" />
+      <circle cx="282.5" cy="374" r="5.2" fill="#FFFFFF" />
+      <circle cx="293.5" cy="386" r="2.1" fill="#FFFFFF" />
+
+      <!-- Sourire amical -->
+      <path d="M 241,406 Q 256,420 271,406"
+            fill="none" stroke="#111827" stroke-width="6" stroke-linecap="round" />
+    </g>
+
+    <!-- Pinces au premier plan (agrippant fermement les coins inférieurs du badge) -->
+    <!-- Pince gauche -->
+    <g transform="translate(136, 286) rotate(-14)">
+      <path d="M -28,12 C -34,-12 -18,-34 6,-34 C 12,-34 15,-29 12,-23 L 2,-5 L 28,-8 C 34,-8 38,-2 36,6 C 32,26 12,38 -8,34 C -20,32 -25,22 -28,12 Z"
+            fill="#E4401B" />
+      <path d="M -18,16 C -10,28 8,30 22,18"
+            fill="none" stroke="#C53010" stroke-width="4" stroke-linecap="round" opacity="0.55" />
+    </g>
+
+    <!-- Pince droite -->
+    <g transform="translate(382, 260) rotate(12)">
+      <path d="M 28,12 C 34,-12 18,-34 -6,-34 C -12,-34 -15,-29 -12,-23 L -2,-5 L -28,-8 C -34,-8 -38,-2 -36,6 C -32,26 -12,38 8,34 C 20,32 25,22 28,12 Z"
+            fill="#E4401B" />
+      <path d="M 18,16 C 10,28 -8,30 -22,18"
+            fill="none" stroke="#C53010" stroke-width="4" stroke-linecap="round" opacity="0.55" />
+    </g>
+  </g>`;
+    }
+
+    /**
+     * 1. rustitch_icon.svg (512x512, fond transparent)
+     */
+    const SVG_ICON = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Rustitch logo">
+${buildIconInnerMarkup({ dark: false })}
+</svg>`;
+
+    /**
+     * 2. rustitch_banner.svg (1200x320, fond transparent, Mode Clair)
+     */
+    const SVG_BANNER_LIGHT = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Rustitch — Antibody assembly from de novo peptides, in Rust">
+  <!-- Icône Rustitch à gauche (hauteur ~276px) -->
+  <g transform="translate(42, 22) scale(0.54)">
+${buildIconInnerMarkup({ dark: false })}
+  </g>
+
+  <!-- Typographie principale -->
+  <g transform="translate(360, 0)">
+    <text x="0" y="192"
+          font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif"
+          font-weight="800"
+          font-size="132"
+          letter-spacing="-3">
+      <tspan fill="#E4401B">Ru</tspan><tspan fill="#1E293B">stitch</tspan>
+    </text>
+    <text x="4" y="248"
+          font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif"
+          font-weight="600"
+          font-size="28"
+          letter-spacing="0.2"
+          fill="#475569">Antibody assembly from de novo peptides, in Rust</text>
+  </g>
+</svg>`;
+
+    /**
+     * 3. rustitch_banner_dark.svg (1200x320, fond transparent, Mode Sombre)
+     */
+    const SVG_BANNER_DARK = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Rustitch — Antibody assembly from de novo peptides, in Rust">
+  <!-- Icône Rustitch à gauche (hauteur ~276px, spectre adapté au mode sombre) -->
+  <g transform="translate(42, 22) scale(0.54)">
+${buildIconInnerMarkup({ dark: true })}
+  </g>
+
+  <!-- Typographie principale (contraste élevé pour fond sombre) -->
+  <g transform="translate(360, 0)">
+    <text x="0" y="192"
+          font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif"
+          font-weight="800"
+          font-size="132"
+          letter-spacing="-3">
+      <tspan fill="#F05228">Ru</tspan><tspan fill="#F1F5F9">stitch</tspan>
+    </text>
+    <text x="4" y="248"
+          font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif"
+          font-weight="600"
+          font-size="28"
+          letter-spacing="0.2"
+          fill="#94A3B8">Antibody assembly from de novo peptides, in Rust</text>
+  </g>
+</svg>`;
+
+    // Registre des fichiers SVG prêts à l'export
+    const SVG_ASSETS = {
+      icon: {
+        filename: 'rustitch_icon.svg',
+        content: SVG_ICON
+      },
+      bannerLight: {
+        filename: 'rustitch_banner.svg',
+        content: SVG_BANNER_LIGHT
+      },
+      bannerDark: {
+        filename: 'rustitch_banner_dark.svg',
+        content: SVG_BANNER_DARK
+      }
+    };
+
+    // Injection des aperçus SVG dans le DOM
+    function mountPreviews() {
+      document.getElementById('header-mini-icon').innerHTML = SVG_ICON;
+      document.querySelectorAll('[data-svg]').forEach((el) => {
+        const key = el.getAttribute('data-svg');
+        if (SVG_ASSETS[key]) {
+          el.innerHTML = SVG_ASSETS[key].content;
+        }
+      });
+    }
+
+    // Affichage du toast de confirmation
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    // Copie fiable compatible iFrame via document.execCommand('copy')
+    function copyTextToClipboard(text, successMessage) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (ok) {
+          showToast(successMessage);
+        } else {
+          showToast('Impossible de copier automatiquement.');
+        }
+      } catch (err) {
+        console.error('Erreur lors de la copie :', err);
+        showToast('Erreur lors de la copie.');
+      }
+    }
+
+    // Copier le code SVG d'un asset
+    function copySvg(key) {
+      const asset = SVG_ASSETS[key];
+      if (!asset) return;
+      copyTextToClipboard(asset.content, `Code de ${asset.filename} copié !`);
+    }
+
+    // Télécharger le fichier .svg autonome
+    function downloadSvg(key) {
+      const asset = SVG_ASSETS[key];
+      if (!asset) return;
+      try {
+        const blob = new Blob([asset.content], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = asset.filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Téléchargement de ${asset.filename} lancé.`);
+      } catch (err) {
+        console.error('Erreur de téléchargement :', err);
+        showToast('Erreur lors du téléchargement.');
+      }
+    }
+
+    // Copier le snippet <picture> pour GitHub README
+    function copyReadmeSnippet() {
+      const snippet = `<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="rustitch_banner_dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="rustitch_banner.svg">
+  <img alt="Rustitch — Antibody assembly from de novo peptides, in Rust" src="rustitch_banner.svg" width="600">
+</picture>`;
+      copyTextToClipboard(snippet, 'Snippet HTML <picture> copié !');
+    }
+
+    // Initialisation au chargement de la page
+    window.addEventListener('DOMContentLoaded', mountPreviews);
+  </script>
+</body>
+</html>

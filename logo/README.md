@@ -13,8 +13,13 @@ hinge: Rustitch stitches de novo peptides into antibody chains on germline templ
 | `rustitch_icon.svg` / `.png` (512 px) | avatar, favicon, slides |
 | `rustitch_social_preview.png` (1280 x 640) | GitHub social preview (Settings > General > Social preview) |
 
-Everything is plain SVG paths: no font is needed to display it. Regenerate with `python source/concept_f2.py`
-(needs matplotlib; text drawn with DejaVu Sans Bold, converted to paths).
+Everything is plain SVG paths: no font is needed to display it. The text is Inter (SIL Open Font License),
+converted to outlines, with a halo in the colour of the intended background so that each banner stays readable
+even if a viewer shows the other variant.
+
+Regenerate: `python source/make_final.py source/rustitch_kit_logo_svg.html .` (needs matplotlib and the static
+Inter ExtraBold and SemiBold files in `source/font/`, made from the Inter variable font with
+`fontTools.varLib.instancer`). The icon artwork lives in `source/rustitch_kit_logo_svg.html`.
 
 Ferris the crab is in the public domain (Karen Rustad Tölva, CC0). The logo itself is released under the MIT
 license, like the rest of Rustitch.

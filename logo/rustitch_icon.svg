@@ -1,41 +1,184 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Rustitch"><title>Rustitch</title><path d="M21.4 238.0 C25.1 238.0 24.7 216.0 26.0 216.0 C27.3 216.0 26.9 238.0 30.6 238.0Z" fill="#3E7BD0"/>
-<path d="M41.9 238.0 C45.6 238.0 45.2 184.0 46.5 184.0 C47.8 184.0 47.4 238.0 51.1 238.0Z" fill="#3E7BD0"/>
-<path d="M62.4 238.0 C66.1 238.0 65.7 208.0 67.0 208.0 C68.3 208.0 67.9 238.0 71.6 238.0Z" fill="#3E7BD0"/>
-<path d="M82.9 238.0 C86.6 238.0 86.2 160.0 87.5 160.0 C88.8 160.0 88.4 238.0 92.1 238.0Z" fill="#3E7BD0"/>
-<path d="M103.4 238.0 C107.1 238.0 106.7 198.0 108.0 198.0 C109.3 198.0 108.9 238.0 112.6 238.0Z" fill="#3E7BD0"/>
-<path d="M123.9 238.0 C127.6 238.0 127.2 142.0 128.5 142.0 C129.8 142.0 129.4 238.0 133.1 238.0Z" fill="#3E7BD0"/>
-<path d="M144.4 238.0 C148.1 238.0 147.7 204.0 149.0 204.0 C150.3 204.0 149.9 238.0 153.6 238.0Z" fill="#3E7BD0"/>
-<path d="M164.9 238.0 C168.6 238.0 168.2 176.0 169.5 176.0 C170.8 176.0 170.4 238.0 174.1 238.0Z" fill="#3E7BD0"/>
-<path d="M185.4 238.0 C189.1 238.0 188.7 212.0 190.0 212.0 C191.3 212.0 190.9 238.0 194.6 238.0Z" fill="#3E7BD0"/>
-<path d="M205.9 238.0 C209.6 238.0 209.2 194.0 210.5 194.0 C211.8 194.0 211.4 238.0 215.1 238.0Z" fill="#3E7BD0"/>
-<path d="M226.4 238.0 C230.1 238.0 229.7 220.0 231.0 220.0 C232.3 220.0 231.9 238.0 235.6 238.0Z" fill="#3E7BD0"/>
-<line x1="11.7" y1="238.0" x2="245.3" y2="238.0" stroke="#3E7BD0" stroke-width="3.2" stroke-linecap="round"/>
-<path d="M93.7 208.0 Q84.4 211.9 73.9 231.7" fill="none" stroke="#A62E0E" stroke-width="5.9" stroke-linecap="round"/>
-<path d="M93.7 214.6 Q76.5 222.5 66.0 242.3" fill="none" stroke="#A62E0E" stroke-width="5.9" stroke-linecap="round"/>
-<path d="M93.7 221.2 Q79.2 233.0 68.6 252.8" fill="none" stroke="#A62E0E" stroke-width="5.9" stroke-linecap="round"/>
-<path d="M162.3 208.0 Q171.6 211.9 182.1 231.7" fill="none" stroke="#A62E0E" stroke-width="5.9" stroke-linecap="round"/>
-<path d="M162.3 214.6 Q179.5 222.5 190.0 242.3" fill="none" stroke="#A62E0E" stroke-width="5.9" stroke-linecap="round"/>
-<path d="M162.3 221.2 Q176.8 233.0 187.4 252.8" fill="none" stroke="#A62E0E" stroke-width="5.9" stroke-linecap="round"/>
-<path d="M75.2 204.0L65.3 198.4L77.3 194.7L70.4 187.5L83.6 186.2L80.1 178.1L93.4 179.1L93.7 170.7L106.1 174.0L110.1 166.0L120.5 171.3L128.0 164.4L135.5 171.3L145.9 166.0L149.9 174.0L162.3 170.7L162.6 179.1L175.9 178.1L172.4 186.2L185.6 187.5L178.7 194.7L190.7 198.4L180.8 204.0 Q181.9 230.4 128.0 228.4 Q74.1 230.4 75.2 204.0Z" fill="#E8471F" stroke="#E8471F" stroke-width="2.0" stroke-linejoin="round"/>
-<ellipse cx="113.5" cy="200.0" rx="7.3" ry="9.2" fill="#111"/>
-<circle cx="111.5" cy="196.7" r="2.6" fill="#fff"/>
-<ellipse cx="142.5" cy="200.0" rx="7.3" ry="9.2" fill="#111"/>
-<circle cx="140.5" cy="196.7" r="2.6" fill="#fff"/>
-<path d="M121.4 215.9 Q128.0 221.2 134.6 215.9" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M82.0 190.0 Q56.0 174.8 75.0 159.7" fill="none" stroke="#E8471F" stroke-width="11.0" stroke-linecap="round"/>
-<path d="M174.0 190.0 Q200.0 168.8 194.2 147.5" fill="none" stroke="#E8471F" stroke-width="11.0" stroke-linecap="round"/>
-<g transform="rotate(-7 128.0 84.0)"><rect x="72.0" y="30.0" width="120.0" height="120.0" rx="18.0" fill="#23272E" opacity="0.16"/><rect x="68.0" y="24.0" width="120.0" height="120.0" rx="18.0" fill="#FBFAF6" stroke="#23272E" stroke-width="3.6"/><g transform="translate(128.0 82.0) rotate(-35)"><rect x="-12.9" y="-52.8" width="25.7" height="63.3" rx="12.9" fill="#E4EAF3"/></g>
-<g transform="translate(128.0 82.0) rotate(35)"><rect x="-12.9" y="-52.8" width="25.7" height="63.3" rx="12.9" fill="#E4EAF3"/></g>
-<rect x="118.9" y="79.6" width="18.1" height="43.2" rx="9.1" fill="#E4EAF3"/>
-<g transform="translate(128.0 82.0) rotate(-35.0)"><rect x="-10.5" y="-22.4" width="5.7" height="15.6" rx="2.9" fill="#5E80BC"/><rect x="-10.5" y="-40.1" width="5.7" height="13.9" rx="2.9" fill="#E0708C"/><rect x="-10.5" y="-50.4" width="5.7" height="7.3" rx="2.9" fill="#E0708C"/></g>
-<g transform="translate(128.0 82.0) rotate(-35.0)"><rect x="-2.9" y="-22.3" width="5.7" height="14.2" rx="2.9" fill="#5E80BC"/><rect x="-2.9" y="-35.4" width="5.7" height="10.1" rx="2.9" fill="#E0708C"/><rect x="-2.9" y="-50.4" width="5.7" height="11.8" rx="2.9" fill="#E0708C"/></g>
-<g transform="translate(128.0 82.0) rotate(-35.0)"><rect x="4.8" y="-21.2" width="5.7" height="12.0" rx="2.9" fill="#5E80BC"/><rect x="4.8" y="-34.6" width="5.7" height="10.4" rx="2.9" fill="#25A08A"/><rect x="4.8" y="-50.4" width="5.7" height="11.3" rx="2.9" fill="#E0708C"/></g>
-<g transform="translate(128.0 82.0) rotate(35.0)"><rect x="-10.5" y="-18.9" width="5.7" height="10.4" rx="2.9" fill="#5E80BC"/><rect x="-10.5" y="-36.2" width="5.7" height="14.1" rx="2.9" fill="#25A08A"/><rect x="-10.5" y="-50.4" width="5.7" height="11.5" rx="2.9" fill="#E0708C"/></g>
-<g transform="translate(128.0 82.0) rotate(35.0)"><rect x="-2.9" y="-23.3" width="5.7" height="16.7" rx="2.9" fill="#5E80BC"/><rect x="-2.9" y="-43.7" width="5.7" height="17.6" rx="2.9" fill="#E0708C"/></g>
-<g transform="translate(128.0 82.0) rotate(35.0)"><rect x="4.8" y="-21.4" width="5.7" height="14.0" rx="2.9" fill="#5E80BC"/><rect x="4.8" y="-34.7" width="5.7" height="10.4" rx="2.9" fill="#25A08A"/><rect x="4.8" y="-50.4" width="5.7" height="11.4" rx="2.9" fill="#E0708C"/></g>
-<g transform="translate(128.0 82.0) rotate(180.0)"><rect x="-6.7" y="-16.6" width="5.7" height="13.6" rx="2.9" fill="#5E80BC"/><rect x="-6.7" y="-32.2" width="5.7" height="12.3" rx="2.9" fill="#5E80BC"/><rect x="-6.7" y="-38.4" width="5.7" height="3.1" rx="2.9" fill="#5E80BC"/></g>
-<g transform="translate(128.0 82.0) rotate(180.0)"><rect x="1.0" y="-13.3" width="5.7" height="10.6" rx="2.9" fill="#5E80BC"/><rect x="1.0" y="-25.4" width="5.7" height="8.9" rx="2.9" fill="#5E80BC"/><rect x="1.0" y="-38.4" width="5.7" height="9.7" rx="2.9" fill="#5E80BC"/></g>
-<path d="M122.6 80.8 L133.4 85.6 M122.6 85.6 L133.4 80.8" stroke="#D8382B" stroke-width="2.0" stroke-linecap="round"/>
-<path d="M122.6 87.4 L133.4 92.2 M122.6 92.2 L133.4 87.4" stroke="#D8382B" stroke-width="2.0" stroke-linecap="round"/></g>
-<path d="M77.8 152.9L78.9 137.9L76.2 137.7L73.6 137.9L70.9 138.5L68.4 139.4L66.1 140.8L64.1 142.5L62.3 144.6L60.9 146.8L59.8 149.3L59.2 151.9L59.0 154.6L59.2 157.3L59.8 159.9L60.8 162.4L62.2 164.7L63.9 166.7L66.0 168.5L68.3 169.9L70.8 170.9L73.4 171.5L76.0 171.7L78.7 171.5L81.3 170.8L83.8 169.8L86.1 168.3L88.1 166.6L89.8 164.5L91.2 162.2L92.2 159.7L92.8 157.1L93.0 154.4L92.7 151.7Z" fill="#E8471F"/>
-<path d="M191.4 140.7L176.5 139.6L176.2 142.2L176.4 144.9L177.0 147.5L178.0 150.0L179.3 152.3L181.1 154.4L183.1 156.2L185.4 157.6L187.8 158.6L190.4 159.3L193.1 159.5L195.8 159.3L198.4 158.7L200.9 157.7L203.2 156.3L205.2 154.5L207.0 152.5L208.4 150.2L209.4 147.7L210.0 145.1L210.2 142.4L210.0 139.7L209.3 137.1L208.3 134.7L206.9 132.4L205.1 130.4L203.0 128.6L200.7 127.3L198.2 126.3L195.6 125.7L192.9 125.5L190.3 125.8Z" fill="#E8471F"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Rustitch"><title>Rustitch</title>
+  <!-- 1. ARRIÈRE-PLAN : SPECTRE DE MASSE (MS/MS) -->
+  <g id="ms-spectrum-l">
+    <!-- Pics mineurs / isotopiques -->
+    <g fill="#93C5FD">
+      <path d="M 68,446 L 72,414 L 76,446 Z" />
+      <path d="M 112,446 L 116,396 L 120,446 Z" />
+      <path d="M 159,446 L 163,404 L 167,446 Z" />
+      <path d="M 212,446 L 216,386 L 220,446 Z" />
+      <path d="M 294,446 L 298,390 L 302,446 Z" />
+      <path d="M 348,446 L 352,402 L 356,446 Z" />
+      <path d="M 396,446 L 400,394 L 404,446 Z" />
+      <path d="M 438,446 L 442,418 L 446,446 Z" />
+    </g>
+    <!-- Pics majeurs m/z -->
+    <g fill="#2563EB">
+      <path d="M 48,446 L 54,390 L 60,446 Z" />
+      <path d="M 88,446 L 94,322 L 100,446 Z" />
+      <path d="M 136,446 L 142,362 L 148,446 Z" />
+      <path d="M 183,446 L 189,312 L 195,446 Z" />
+      <path d="M 320,446 L 326,320 L 332,446 Z" />
+      <path d="M 370,446 L 376,358 L 382,446 Z" />
+      <path d="M 414,446 L 420,334 L 426,446 Z" />
+      <path d="M 455,446 L 461,394 L 467,446 Z" />
+    </g>
+    <!-- Ligne de base du spectre -->
+    <line x1="26" y1="446" x2="486" y2="446" stroke="#3B82F6" stroke-width="7.5" stroke-linecap="round" />
+  </g>
+
+  <!-- 2. BADGE INCLINÉ AVEC ANTICORPS (IgG) ASSEMBLÉ DE NOVO -->
+  <g id="antibody-badge-l" transform="translate(256, 172) rotate(-7)">
+    <!-- Ombre portée plate et nette -->
+    <rect x="-110" y="-108" width="234" height="234" rx="35" fill="#0F172A" opacity="0.11" />
+
+    <!-- Carte principale -->
+    <rect x="-118" y="-118" width="236" height="236" rx="34" fill="#FAFAF8" stroke="#1E293B" stroke-width="11" />
+
+    <!-- Silhouette de l'anticorps en Y -->
+    <g id="antibody-y-l" transform="translate(0, 6)">
+      <!-- Contour subtil de la silhouette Y -->
+      <path d="M 0,84 L 0,10 M 0,10 L -56,-60 M 0,10 L 56,-60"
+            fill="none" stroke="#CBD5E1" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" />
+      <!-- Remplissage bleu glacier de la silhouette Y -->
+      <path d="M 0,84 L 0,10 M 0,10 L -56,-60 M 0,10 L 56,-60"
+            fill="none" stroke="#E6EEF8" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" />
+
+      <!-- Segments peptidiques : Région Fc (tige inférieure) -->
+      <g stroke-width="10.5" stroke-linecap="round">
+        <!-- Colonne gauche -->
+        <line x1="-8.5" y1="32" x2="-8.5" y2="49" stroke="#4B72B0" />
+        <line x1="-8.5" y1="63" x2="-8.5" y2="82" stroke="#6488C4" />
+        <!-- Colonne droite -->
+        <line x1="8.5" y1="30" x2="8.5" y2="41" stroke="#6488C4" />
+        <line x1="8.5" y1="55" x2="8.5" y2="73" stroke="#4B72B0" />
+        <circle cx="8.5" cy="84" r="4.5" fill="#4B72B0" />
+      </g>
+
+      <!-- Segments peptidiques : Bras Fab gauche (rotation -38.5°) -->
+      <g transform="translate(0, 10) rotate(-38.5)" stroke-width="10.5" stroke-linecap="round">
+        <!-- Colonne gauche -->
+        <line x1="-8.5" y1="-15" x2="-8.5" y2="-35" stroke="#4B72B0" />
+        <line x1="-8.5" y1="-49" x2="-8.5" y2="-67" stroke="#E85D75" />
+        <line x1="-8.5" y1="-81" x2="-8.5" y2="-88" stroke="#F0657D" />
+        <!-- Colonne droite -->
+        <line x1="8.5" y1="-12" x2="8.5" y2="-27" stroke="#6488C4" />
+        <line x1="8.5" y1="-41" x2="8.5" y2="-58" stroke="#149E75" />
+        <line x1="8.5" y1="-72" x2="8.5" y2="-88" stroke="#E85D75" />
+      </g>
+
+      <!-- Segments peptidiques : Bras Fab droit (rotation +38.5°) -->
+      <g transform="translate(0, 10) rotate(38.5)" stroke-width="10.5" stroke-linecap="round">
+        <!-- Colonne gauche -->
+        <line x1="-8.5" y1="-12" x2="-8.5" y2="-30" stroke="#4B72B0" />
+        <line x1="-8.5" y1="-44" x2="-8.5" y2="-62" stroke="#10B981" />
+        <line x1="-8.5" y1="-76" x2="-8.5" y2="-88" stroke="#F0657D" />
+        <!-- Colonne droite -->
+        <line x1="8.5" y1="-15" x2="8.5" y2="-33" stroke="#6488C4" />
+        <line x1="8.5" y1="-47" x2="8.5" y2="-67" stroke="#E85D75" />
+        <line x1="8.5" y1="-81" x2="8.5" y2="-87" stroke="#149E75" />
+      </g>
+
+      <!-- Région charnière : Points de couture en croix ("stitch") -->
+      <g id="hinge-stitches-l">
+        <!-- Petits trous d'aiguille aux 4 coins de chaque croix -->
+        <g fill="#7F1D1D">
+          <circle cx="-11" cy="2" r="2.2" />
+          <circle cx="11" cy="2" r="2.2" />
+          <circle cx="-11" cy="12" r="2.2" />
+          <circle cx="11" cy="12" r="2.2" />
+          <circle cx="-11" cy="18" r="2.2" />
+          <circle cx="11" cy="18" r="2.2" />
+          <circle cx="-11" cy="28" r="2.2" />
+          <circle cx="11" cy="28" r="2.2" />
+        </g>
+        <!-- Croix rouges de couture -->
+        <g stroke="#DC2626" stroke-width="5.2" stroke-linecap="round">
+          <line x1="-11" y1="2" x2="11" y2="12" />
+          <line x1="11" y1="2" x2="-11" y2="12" />
+          <line x1="-11" y1="18" x2="11" y2="28" />
+          <line x1="11" y1="18" x2="-11" y2="28" />
+        </g>
+      </g>
+    </g>
+  </g>
+
+  <!-- 3. FERRIS LE CRABE RUST (ARRIÈRE + CORPS + PINCES AU PREMIER PLAN) -->
+  <g id="ferris-crab-l">
+    <!-- Paire de pattes arrière (rouille foncé) -->
+    <g fill="none" stroke="#9A2208" stroke-width="15" stroke-linecap="round">
+      <path d="M 182,412 Q 156,442 138,480" />
+      <path d="M 330,412 Q 356,442 374,480" />
+    </g>
+
+    <!-- Paire de pattes avant (terracotta) -->
+    <g fill="none" stroke="#C53010" stroke-width="15" stroke-linecap="round">
+      <path d="M 164,402 Q 138,426 122,458" />
+      <path d="M 348,402 Q 374,426 390,458" />
+    </g>
+
+    <!-- Bras reliant le corps aux pinces -->
+    <g fill="none" stroke="#E4401B" stroke-width="23" stroke-linecap="round">
+      <path d="M 164,368 Q 118,342 130,296" />
+      <path d="M 348,368 Q 394,332 386,274" />
+    </g>
+
+    <!-- Carapace principale (couronne géométrique à 9 pointes + pointes latérales + ventre arrondi) -->
+    <path d="
+      M 150,356
+      L 124,368 L 146,384
+      C 150,420 198,434 256,434
+      C 314,434 362,420 366,384
+      L 388,368 L 362,356
+      L 354,328 L 332,338 L 318,314 L 296,326 L 284,306 L 268,320
+      L 256,302
+      L 244,320 L 228,306 L 216,326 L 194,314 L 180,338 L 158,328
+      Z"
+      fill="#E4401B" />
+
+    <!-- Reflet plat subtil sur le haut de la carapace -->
+    <path d="M 192,342 Q 256,322 320,342"
+          fill="none" stroke="#F05936" stroke-width="5.5" stroke-linecap="round" opacity="0.65" />
+
+    <!-- Croissant d'ombre plat subtil sous le ventre -->
+    <path d="M 164,408 C 186,427 220,434 256,434 C 292,434 326,427 348,408 C 322,420 290,425 256,425 C 222,425 190,420 164,408 Z"
+          fill="#C53010" opacity="0.5" />
+
+    <!-- Visage de Ferris -->
+    <g id="ferris-face-l">
+      <!-- Joues rosées subtiles -->
+      <ellipse cx="195" cy="396" rx="11" ry="6" fill="#F87171" opacity="0.45" />
+      <ellipse cx="317" cy="396" rx="11" ry="6" fill="#F87171" opacity="0.45" />
+
+      <!-- Œil gauche -->
+      <ellipse cx="224" cy="381" rx="15" ry="18.5" fill="#111827" />
+      <circle cx="218.5" cy="374" r="5.2" fill="#FFFFFF" />
+      <circle cx="229.5" cy="386" r="2.1" fill="#FFFFFF" />
+
+      <!-- Œil droit -->
+      <ellipse cx="288" cy="381" rx="15" ry="18.5" fill="#111827" />
+      <circle cx="282.5" cy="374" r="5.2" fill="#FFFFFF" />
+      <circle cx="293.5" cy="386" r="2.1" fill="#FFFFFF" />
+
+      <!-- Sourire amical -->
+      <path d="M 241,406 Q 256,420 271,406"
+            fill="none" stroke="#111827" stroke-width="6" stroke-linecap="round" />
+    </g>
+
+    <!-- Pinces au premier plan (agrippant fermement les coins inférieurs du badge) -->
+    <!-- Pince gauche -->
+    <g transform="translate(136, 286) rotate(-14)">
+      <path d="M -28,12 C -34,-12 -18,-34 6,-34 C 12,-34 15,-29 12,-23 L 2,-5 L 28,-8 C 34,-8 38,-2 36,6 C 32,26 12,38 -8,34 C -20,32 -25,22 -28,12 Z"
+            fill="#E4401B" />
+      <path d="M -18,16 C -10,28 8,30 22,18"
+            fill="none" stroke="#C53010" stroke-width="4" stroke-linecap="round" opacity="0.55" />
+    </g>
+
+    <!-- Pince droite -->
+    <g transform="translate(382, 260) rotate(12)">
+      <path d="M 28,12 C 34,-12 18,-34 -6,-34 C -12,-34 -15,-29 -12,-23 L -2,-5 L -28,-8 C -34,-8 -38,-2 -36,6 C -32,26 -12,38 8,34 C 20,32 25,22 28,12 Z"
+            fill="#E4401B" />
+      <path d="M 18,16 C 10,28 -8,30 -22,18"
+            fill="none" stroke="#C53010" stroke-width="4" stroke-linecap="round" opacity="0.55" />
+    </g>
+  </g></svg>
