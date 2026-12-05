@@ -33,46 +33,50 @@ def icon_inner(source_html: pathlib.Path, dark: bool) -> str:
 
 
 def text_path(s: str, x: float, y: float, size: float, prop: FontProperties, tracking: float = 0.0) -> tuple[str, float]:
-    """SVG path data of a string (baseline at y), and the end x. Kerning ignored; tracking in em."""
-    out, cx = [], x
-    for ch in s:
-        if ch == " ":
-            cx += size * 0.28 + tracking * size
-            continue
-        tp = TextPath((0, 0), ch, size=size, prop=prop)
-        codes, verts = tp.codes, tp.vertices
-        i = 0
+    """SVG path data of a string (baseline at y) laid out with the font's own advances, plus `tracking` em
+    between letters; returns the path and the end x."""
+    def path_of(t, x0):
+        tp = TextPath((0, 0), t, size=size, prop=prop)
+        out, codes, verts, i = [], tp.codes, tp.vertices, 0
         while i < len(codes):
             c = codes[i]
             if c == Path.MOVETO:
-                out.append(f"M{cx + verts[i][0]:.1f} {y - verts[i][1]:.1f}"); i += 1
+                out.append(f"M{x0 + verts[i][0]:.1f} {y - verts[i][1]:.1f}"); i += 1
             elif c == Path.LINETO:
-                out.append(f"L{cx + verts[i][0]:.1f} {y - verts[i][1]:.1f}"); i += 1
+                out.append(f"L{x0 + verts[i][0]:.1f} {y - verts[i][1]:.1f}"); i += 1
             elif c == Path.CURVE3:
                 (a, b), (c2, d) = verts[i], verts[i + 1]
-                out.append(f"Q{cx + a:.1f} {y - b:.1f} {cx + c2:.1f} {y - d:.1f}"); i += 2
+                out.append(f"Q{x0 + a:.1f} {y - b:.1f} {x0 + c2:.1f} {y - d:.1f}"); i += 2
             elif c == Path.CURVE4:
-                out.append("C" + " ".join(f"{cx + px:.1f} {y - py:.1f}" for px, py in verts[i:i + 3])); i += 3
+                out.append("C" + " ".join(f"{x0 + px:.1f} {y - py:.1f}" for px, py in verts[i:i + 3])); i += 3
             elif c == Path.CLOSEPOLY:
                 out.append("Z"); i += 1
             else:
                 i += 1
-        w = TextPath((0, 0), ch + "H", size=size, prop=prop).get_extents().width - TextPath((0, 0), "H", size=size, prop=prop).get_extents().width
-        cx += w + tracking * size
-    return "".join(out), cx
+        return "".join(out)
+
+    def advance(t):
+        # advance of t = width of (t + "|") minus width of "|", both measured from the same origin
+        return TextPath((0, 0), t + "|", size=size, prop=prop).get_extents().x1 - TextPath((0, 0), "|", size=size, prop=prop).get_extents().x1
+
+    parts = []
+    for i, ch in enumerate(s):
+        if ch != " ":
+            parts.append(path_of(ch, x + advance(s[:i]) + i * tracking * size if i else x))
+    return "".join(parts), x + advance(s) + len(s) * tracking * size
 
 
 def banner(src: pathlib.Path, dark: bool) -> str:
     ru, st, tag = ("#F05228", "#F1F5F9", "#9AA8B8") if dark else ("#E4401B", "#1E293B", "#475569")
     halo = "#0D1117" if dark else "#FFFFFF"   # colour of the background this variant is made for
-    d_ru, x1 = text_path("Ru", 360, 192, 132, EXTRA_BOLD, -0.022)
-    d_st, x2 = text_path("stitch", x1, 192, 132, EXTRA_BOLD, -0.022)
-    d_tag, _ = text_path(TAG, 364, 248, 28, SEMI_BOLD, 0.006)
+    d_ru, x1 = text_path("Ru", 360, 192, 132, EXTRA_BOLD, 0.012)
+    d_st, x2 = text_path("stitch", x1, 192, 132, EXTRA_BOLD, 0.012)
+    d_tag, tag_end = text_path(TAG, 364, 250, 28, SEMI_BOLD, 0.02)
     h = f'stroke="{halo}" stroke-linejoin="round" paint-order="stroke"'
     text = (f'<path d="{d_ru}" fill="{ru}" {h} stroke-width="10"/>'
             f'<path d="{d_st}" fill="{st}" {h} stroke-width="10"/>'
             f'<path d="{d_tag}" fill="{tag}" {h} stroke-width="3.5"/>')
-    width = int(max(x2, 364 + 28 * 27) + 40)
+    width = int(max(x2, tag_end) + 40)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 320" width="{width}" height="320" role="img" '
             f'aria-label="Rustitch, antibody assembly from de novo peptides, in Rust"><title>Rustitch</title>'
             f'<g transform="translate(42 22) scale(0.54)">{icon_inner(src, dark)}</g>{text}</svg>\n')
