@@ -14,8 +14,8 @@ hinge: Rustitch stitches de novo peptides into antibody chains on germline templ
 | `rustitch_social_preview.png` (1280 x 640) | GitHub social preview (Settings > General > Social preview) |
 
 Everything is plain SVG paths: no font is needed to display it. The text is Inter (SIL Open Font License),
-converted to outlines, with a halo in the colour of the intended background so that each banner stays readable
-even if a viewer shows the other variant.
+converted to outlines. The README shows one banner per GitHub theme (`#gh-light-mode-only` /
+`#gh-dark-mode-only`), which follows the GitHub theme setting rather than the operating system.
 
 Regenerate: `python source/make_final.py source/rustitch_kit_logo_svg.html .` (needs matplotlib and the static
 Inter ExtraBold and SemiBold files in `source/font/`, made from the Inter variable font with

@@ -1,8 +1,6 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="logo/rustitch_banner_dark.svg">
-    <img alt="Rustitch: antibody assembly from de novo peptides, in Rust" src="logo/rustitch_banner.svg" width="760">
-  </picture>
+  <img alt="Rustitch: antibody assembly from de novo peptides, in Rust" src="logo/rustitch_banner.svg#gh-light-mode-only" width="760">
+  <img alt="Rustitch: antibody assembly from de novo peptides, in Rust" src="logo/rustitch_banner_dark.svg#gh-dark-mode-only" width="760">
 </p>
 
 <p align="center">

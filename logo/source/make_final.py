@@ -1,5 +1,5 @@
 """Rustitch logo, final: icon (Ferris holding an antibody assembled from peptides, over a mass spectrum)
-+ banners whose text is converted to paths (Inter, OFL) with a contrast halo, so they read on any background."""
++ banners whose text is converted to paths (Inter, OFL); one banner per theme."""
 import pathlib
 import re
 import sys
@@ -68,14 +68,12 @@ def text_path(s: str, x: float, y: float, size: float, prop: FontProperties, tra
 
 def banner(src: pathlib.Path, dark: bool) -> str:
     ru, st, tag = ("#F05228", "#F1F5F9", "#9AA8B8") if dark else ("#E4401B", "#1E293B", "#475569")
-    halo = "#0D1117" if dark else "#FFFFFF"   # colour of the background this variant is made for
     d_ru, x1 = text_path("Ru", 360, 192, 132, EXTRA_BOLD, 0.012)
     d_st, x2 = text_path("stitch", x1, 192, 132, EXTRA_BOLD, 0.012)
     d_tag, tag_end = text_path(TAG, 364, 250, 28, SEMI_BOLD, 0.02)
-    h = f'stroke="{halo}" stroke-linejoin="round" paint-order="stroke"'
-    text = (f'<path d="{d_ru}" fill="{ru}" {h} stroke-width="10"/>'
-            f'<path d="{d_st}" fill="{st}" {h} stroke-width="10"/>'
-            f'<path d="{d_tag}" fill="{tag}" {h} stroke-width="3.5"/>')
+    text = (f'<path d="{d_ru}" fill="{ru}"/>'
+            f'<path d="{d_st}" fill="{st}"/>'
+            f'<path d="{d_tag}" fill="{tag}"/>')
     width = int(max(x2, tag_end) + 40)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 320" width="{width}" height="320" role="img" '
             f'aria-label="Rustitch, antibody assembly from de novo peptides, in Rust"><title>Rustitch</title>'
