@@ -48,7 +48,7 @@ the run with an explicit error rather than being ignored.
 
 Behaviour of the C# code that looks like a bug is reproduced on purpose and documented in
 [`KNOWN_DIVERGENCES.md`](KNOWN_DIVERGENCES.md); [`PORTING_NOTES.md`](PORTING_NOTES.md) and
-[`HTML_PORT_NOTES.md`](HTML_PORT_NOTES.md) describe the port; [`IMPROVEMENTS.md`](IMPROVEMENTS.md) lists what was
+[`HTML_PORT_NOTES.md`](HTML_PORT_NOTES.md) describe the port; [`docs/STITCH_BUGS_AUDIT.md`](docs/STITCH_BUGS_AUDIT.md) measures the Stitch bugs that change results and the opt-in `--fix-…` options; [`IMPROVEMENTS.md`](IMPROVEMENTS.md) lists what was
 improved and what could be next. The HTML report adds one footer line saying it was generated with Rustitch
 (`--compat` removes it); `rustitch diff` ignores that line, the timestamp and the version.
 

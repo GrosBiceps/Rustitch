@@ -5,6 +5,8 @@ here. Nothing was fixed. "Ported as-is" = the Rust output is identical to the C#
 
 ## C# behaviours that look like bugs (ported as-is)
 
+Bugs that change results, their measured effect and the opt-in `--fix-…` options: `docs/STITCH_BUGS_AUDIT.md`.
+
 | # | Where (C#) | Behaviour | Effect |
 |---|---|---|---|
 | 1 | `Alignment.cs` ctor | `seq_a[i] == scoring_matrix.GapChar` compares an `AminoAcid` with a boxed `char`: the overloaded `==(AminoAcid, object)` is always false. | The "gap char in sequence ⇒ extend penalty" rule never applies. |

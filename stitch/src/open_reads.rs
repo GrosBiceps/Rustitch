@@ -554,17 +554,35 @@ pub fn clean_up_input(
         let key = read.seq().to_vec();
         match filtered.get_mut(&key) {
             Some(existing) if matches!(existing.kind, ReadKind::Combined { .. }) => {
-                existing.add_child(Arc::new(read))
+                let area = read.total_area;
+                existing.add_child(Arc::new(read));
+                if crate::fixes::COMBINED_AREA.load(std::sync::atomic::Ordering::Relaxed) {
+                    existing.total_area += area;
+                }
             }
             Some(existing) => {
                 let first = Arc::new(existing.clone());
-                let (ps1, ps2) = (first.sequence.positional_score.clone(), read.sequence.positional_score.clone());
+                let (ps1, ps2) = (
+                    first.sequence.positional_score.clone(),
+                    read.sequence.positional_score.clone(),
+                );
                 *existing =
                     Read::combined(read.seq().to_vec(), filter, vec![first, Arc::new(read)]);
                 // Opt-in fix (KNOWN_DIVERGENCES #2): start from the mean of the first two reads instead of zeros,
                 // as the running mean of AddChild intends.
-                if crate::fixes::COMBINED.load(std::sync::atomic::Ordering::Relaxed) && ps1.len() == ps2.len() {
-                    existing.sequence.positional_score = ps1.iter().zip(&ps2).map(|(a, b)| (a * 1.0 + b) / 2.0).collect();
+                if crate::fixes::COMBINED_AREA.load(std::sync::atomic::Ordering::Relaxed) {
+                    if let ReadKind::Combined { children } = &existing.kind {
+                        existing.total_area = children.iter().map(|c| c.total_area).sum();
+                    }
+                }
+                if crate::fixes::COMBINED.load(std::sync::atomic::Ordering::Relaxed)
+                    && ps1.len() == ps2.len()
+                {
+                    existing.sequence.positional_score = ps1
+                        .iter()
+                        .zip(&ps2)
+                        .map(|(a, b)| (a * 1.0 + b) / 2.0)
+                        .collect();
                 }
             }
             None => {
@@ -726,7 +744,15 @@ pub fn casanovo(
         req("exp_mass_to_charge")?,
         req("calc_mass_to_charge")?,
     );
-    let conf_idx = idx("opt_ms_run[1]_aa_scores");
+    let conf_idx = idx("opt_ms_run[1]_aa_scores").or_else(|| {
+        // Casanovo >= 5 names the column `opt_global_aa_scores`; Stitch 1.5 only knows the old name and then
+        // silently uses a confidence of 1.0 for every residue.
+        if crate::fixes::CASANOVO_SCORES.load(std::sync::atomic::Ordering::Relaxed) {
+            idx("opt_global_aa_scores")
+        } else {
+            None
+        }
+    });
     let dbl = |s: &str, line: usize| {
         parse_double(s).ok_or_else(|| {
             format!(

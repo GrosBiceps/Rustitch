@@ -25,14 +25,15 @@ def local_identity(a, b):
             if H[i][j] > best[0]: best = (H[i][j], M[i][j], i)
     return best[1] / len(a)
 
-exp = fasta(os.path.join(os.path.dirname(__file__), "../../benchmark/expected.fasta"))
-root, suffix = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "")
-for s in ["1028", "107", "218_2", "227", "2489", "2771", "3576", "3597", "3634"]:
-    p = os.path.join(root, s + suffix, "rec.fasta")
-    if not os.path.exists(p): continue
-    rec = fasta(p)
-    for chain in ["HC", "LC"]:
-        e = exp.get(f"{s}_{chain}")
-        if e is None: print(f"{s} {chain}: not in expected.fasta"); continue
-        best = max((local_identity(e, r), n) for n, r in rec.items())
-        print(f"{s} {chain}: {best[0]*100:.1f}% identity (best: {best[1]})")
+if __name__ == '__main__':
+    exp = fasta(os.path.join(os.path.dirname(__file__), "../../benchmark/expected.fasta"))
+    root, suffix = sys.argv[1], (sys.argv[2] if len(sys.argv) > 2 else "")
+    for s in ["1028", "107", "218_2", "227", "2489", "2771", "3576", "3597", "3634"]:
+        p = os.path.join(root, s + suffix, "rec.fasta")
+        if not os.path.exists(p): continue
+        rec = fasta(p)
+        for chain in ["HC", "LC"]:
+            e = exp.get(f"{s}_{chain}")
+            if e is None: print(f"{s} {chain}: not in expected.fasta"); continue
+            best = max((local_identity(e, r), n) for n, r in rec.items())
+            print(f"{s} {chain}: {best[0]*100:.1f}% identity (best: {best[1]})")

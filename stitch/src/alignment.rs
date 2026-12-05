@@ -182,6 +182,7 @@ impl Alignment {
 
         let p = sm.patch_size;
         let local = ty == AlignmentType::Local;
+        let fix_gap = crate::fixes::GAP_EXTEND.load(std::sync::atomic::Ordering::Relaxed);
         let mut moves: Vec<(usize, usize)> = Vec::new();
         for len_a in 0..=p {
             for len_b in 0..=p {
@@ -208,6 +209,8 @@ impl Alignment {
                         // `seq[i] == GapChar` compares AminoAcid with a boxed char: always false in C#.
                         if (len_a == 0 && previous.step_a == 0)
                             || (len_b == 0 && previous.step_b == 0)
+                            || (fix_gap && len_a == 0 && seq_a[index_a - 1] == sm.gap_char)
+                            || (fix_gap && len_b == 0 && seq_b[index_b - 1] == sm.gap_char)
                         {
                             ge
                         } else {

@@ -78,6 +78,7 @@ pub struct Template {
     pub overlap: usize,
     combined_cache: OnceLock<Vec<CombinedPosition>>,
     consensus_cache: OnceLock<(Vec<SequenceOption>, Vec<f64>)>,
+    residue_doc_cache: OnceLock<Vec<f64>>,
     annotation_cache: OnceLock<Vec<Annotation>>,
 }
 
@@ -110,6 +111,7 @@ impl Template {
             overlap: 0,
             combined_cache: OnceLock::new(),
             consensus_cache: OnceLock::new(),
+            residue_doc_cache: OnceLock::new(),
             annotation_cache: OnceLock::new(),
         }
     }
@@ -236,6 +238,8 @@ impl Template {
         self.consensus_cache.get_or_init(|| {
             let mut consensus: Vec<SequenceOption> = Vec::new();
             let mut doc: Vec<f64> = Vec::new();
+            // Coverage of every residue of the flattened consensus (aligned 1:1, used by --fix-join-doc).
+            let mut residue_doc: Vec<f64> = Vec::new();
             let combined = self.combined_sequence();
             let mut options: Vec<&SequenceOption> = Vec::new();
             let single = |c: u8| SequenceOption {
@@ -265,6 +269,7 @@ impl Template {
                 let template = single(combined[i].template);
                 let support_i = combined[i].amino_acids.get(&i_opt).cloned().unwrap_or(0.0);
                 let support_l = combined[i].amino_acids.get(&l).cloned().unwrap_or(0.0);
+                let before = consensus.len();
                 if !options.is_empty() {
                     let o0 = options[0];
                     let is_j = o0.sequence == b"J";
@@ -293,6 +298,10 @@ impl Template {
                     consensus.push(template.clone());
                 }
                 doc.extend(std::iter::repeat_n(coverage, step));
+                if consensus.len() > before {
+                    let n = consensus[before].sequence.len();
+                    residue_doc.extend(std::iter::repeat_n(coverage, n));
+                }
 
                 // Highest gap
                 let mut max_gap: Option<&GapKey> = None;
@@ -308,9 +317,11 @@ impl Template {
                 if let Some(GapKey::Gap(seq)) = max_gap {
                     consensus.extend(seq.iter().map(|s| single(*s)));
                     doc.extend_from_slice(gap_coverage);
+                    residue_doc.extend_from_slice(gap_coverage);
                 }
                 i += step;
             }
+            let _ = self.residue_doc_cache.set(residue_doc);
             (consensus, doc)
         })
     }
@@ -339,6 +350,12 @@ impl Template {
             }
         }
         gaps
+    }
+
+    /// Depth of coverage of every residue of `consensus_flat()` (not part of Stitch, for `--fix-join-doc`).
+    pub fn residue_doc(&self) -> &Vec<f64> {
+        self.consensus_sequence();
+        self.residue_doc_cache.get().unwrap()
     }
 
     /// Flattened consensus sequence (`ConsensusSequence().Item1.SelectMany(i => i.Sequence)`).

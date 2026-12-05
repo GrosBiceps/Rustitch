@@ -370,6 +370,7 @@ fn create_recombination_templates(
     name_filter: &mut NameFilter,
     force_germline: bool,
 ) -> (Vec<Template>, Vec<JoinScore>) {
+    let fix_join = crate::fixes::JOIN_DOC.load(std::sync::atomic::Ordering::Relaxed);
     let mut out = Vec::new();
     let mut joining = Vec::new();
     for (i, combo) in combinations.iter().enumerate() {
@@ -394,11 +395,14 @@ fn create_recombination_templates(
                     .zip(doc.iter())
                     .flat_map(|(o, _)| o.sequence.iter().cloned())
                     .collect();
-                let seq_doc: Vec<f64> = cons
-                    .iter()
-                    .zip(doc.iter())
-                    .flat_map(|(o, d)| std::iter::repeat_n(*d, o.length))
-                    .collect();
+                let seq_doc: Vec<f64> = if fix_join {
+                    templ.residue_doc().clone()
+                } else {
+                    cons.iter()
+                        .zip(doc.iter())
+                        .flat_map(|(o, d)| std::iter::repeat_n(*d, o.length))
+                        .collect()
+                };
                 (seq, seq_doc)
             };
             if join {
@@ -412,8 +416,14 @@ fn create_recombination_templates(
                 inserted_cdr_seq -= seq.len() as i64;
                 inserted_cdr_s = 20 - inserted_cdr_s;
                 inserted_cdr_seq = 20 - inserted_cdr_seq;
-                s_doc = skip_last(&s_doc, inserted_cdr_s);
-                seq_doc = skip(&seq_doc, inserted_cdr_seq);
+                if fix_join {
+                    // Remove exactly the X residues removed from the sequences (C#: SkipLast/Skip(20 - removed)).
+                    s_doc.truncate(s.len());
+                    seq_doc = skip(&seq_doc, seq_doc.len() as i64 - seq.len() as i64);
+                } else {
+                    s_doc = skip_last(&s_doc, inserted_cdr_s);
+                    seq_doc = skip(&seq_doc, inserted_cdr_seq);
+                }
                 let a = Arc::new(Read::simple(
                     take_last(&s, inserted_cdr_s + PADDING),
                     None,
@@ -437,6 +447,7 @@ fn create_recombination_templates(
                 let original_seq =
                     Arc::new(Read::simple(seq.clone(), None, "R", Some(seq_doc.clone())));
                 let mut overlap = 0usize;
+                let s_len_before = s.len();
                 if aligned.score > 0 {
                     s = skip_last(&s, aligned.len_a as i64);
                     let (sa, pa) = (a.seq(), &a.sequence.positional_score);
@@ -500,11 +511,30 @@ fn create_recombination_templates(
                         pos_a += st_a;
                         pos_b += st_b;
                     }
+                    let merged_end = s.len();
                     s.extend(skip(&seq, aligned.len_b as i64));
+                    if fix_join {
+                        // Merged residues get the larger coverage of both sides at their place.
+                        let kept = s_len_before - aligned.len_a;
+                        let mut new_doc = s_doc[..kept.min(s_doc.len())].to_vec();
+                        let merged = merged_end - kept;
+                        let (pa, pb) = (&a.sequence.positional_score, &b.sequence.positional_score);
+                        for k in 0..merged {
+                            let da = pa.get(aligned.start_a + k).cloned().unwrap_or(0.0);
+                            let dbv = pb.get(aligned.start_b + k).cloned().unwrap_or(0.0);
+                            new_doc.push(da.max(dbv));
+                        }
+                        new_doc.extend(skip(&seq_doc, aligned.len_b as i64));
+                        s_doc = new_doc;
+                    }
                 } else {
                     assert!(alphabet.contains(alphabet.gap_char), "Invalid AminoAcid");
                     s.push(alphabet.gap_char);
                     s.extend_from_slice(&seq);
+                    if fix_join {
+                        s_doc.push(0.0);
+                        s_doc.extend_from_slice(&seq_doc);
+                    }
                 }
                 groups[gi].1[index].templates[tidx].overlap = overlap;
                 let result = Arc::new(Read::simple(s.clone(), None, "R", Some(s_doc.clone())));

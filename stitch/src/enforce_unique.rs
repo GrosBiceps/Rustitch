@@ -133,7 +133,19 @@ fn get_span(m: &Alignment) -> (i64, i64) {
     let mut end = (m.start_b + m.len_b) as i64;
     if m.start_a + m.len_a == a.len() {
         let count_x = a.iter().rev().take_while(|c| **c == b'X').count() as i64;
-        end -= count_x;
+        if crate::fixes::SPAN_END.load(std::sync::atomic::Ordering::Relaxed) {
+            // Symmetric to the start: template X's deleted from the read were never part of the read.
+            let ins: i64 = m
+                .path
+                .iter()
+                .rev()
+                .take_while(|p| p.step_b == 0)
+                .map(|p| p.step_a as i64)
+                .sum();
+            end = end - count_x + count_x.min(ins);
+        } else {
+            end -= count_x;
+        }
     }
     (start, end)
 }

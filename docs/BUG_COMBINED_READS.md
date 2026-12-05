@@ -142,9 +142,22 @@ Identité de la meilleure séquence recombinée avec `benchmark/expected.fasta`,
 Le jeu 218_2 n'a pas de séquence attendue. Les `rec.fasta` des 9 jeux changent tous (au minimum la profondeur de
 couverture), mais l'identité n'augmente que sur 5 chaînes et ne baisse sur aucune.
 
-Limites de cette mesure : 9 jeux, une seule métrique (identité de la meilleure chaîne recombinée), mêmes
-paramètres que les batchfiles de benchmark. Elle montre un effet réel et favorable ; elle ne suffit pas à
-quantifier le gain sur d'autres types de données (Casanovo, polyclonaux).
+En nombre de résidus erronés par rapport à la séquence attendue, sur les 16 chaînes : 118 avec Stitch, 110 avec
+la correction (détail : [`STITCH_BUGS_AUDIT.md`](STITCH_BUGS_AUDIT.md)).
+
+### 3.3 Les reads concernés sont les plus abondants
+
+Les séquences fusionnées ne représentent que 15 à 23 % des séquences distinctes des benchmarks, mais **70 à 85 %
+de l'aire totale** : ce sont les peptides vus plusieurs fois, les plus abondants et les mieux confirmés.
+
+### 3.4 Données Casanovo réelles (igpipe)
+
+Sur 4 jeux Casanovo sans séquence connue, la métrique proxy (peptides d'immunoglobulines confirmés par recherche
+en base retrouvés dans les chaînes recombinées) progresse sur 2 jeux (Casanovo 3 : 30 → 32 peptides, couverture
+49.8 % → 62.9 % ; Casanovo 4 : 167 → 170) et ne change pas sur les 2 autres. Aucune baisse.
+
+Limites : 9 jeux à séquence connue et 4 jeux évalués par proxy. Le sens de l'effet est établi (amélioration ou
+statu quo, jamais de dégradation) ; son ampleur sur d'autres types d'échantillons reste à mesurer.
 
 ## 4. Correction
 

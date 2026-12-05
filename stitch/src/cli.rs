@@ -21,7 +21,13 @@ Options for run:
   -q, --quiet       no progress messages or warnings
 
 Opt-in fixes of Stitch bugs (change the results, see KNOWN_DIVERGENCES.md):
-  --fix-combined    merged duplicate reads keep the mean positional score of their reads (Stitch: zeros)";
+  --fix-combined       merged duplicate reads keep the mean positional score of their reads (Stitch: zeros)
+  --fix-join-doc       CDR joining compares the coverage of the right residues (Stitch: shifted values)
+  --fix-span-end       localised EnforceUnique: read span end corrected like its start
+  --fix-gap-extend     aligning against a gap '.' uses the gap extend penalty (Stitch: never)
+  --fix-combined-area  merged reads keep the summed area of their reads (Stitch: 0, HTML area columns)
+  --fix-casanovo-scores  use the per residue scores of Casanovo >= 5 (Stitch: column not found, all 1.0)
+  --fix-all            all of the above";
 
 /// Command line entry point of both binaries (`rustitch` and `stitch`).
 pub fn main() -> ExitCode {
@@ -76,13 +82,16 @@ fn run(args: &[String]) -> ExitCode {
             "--no-asides" => {
                 crate::html::report::NO_ASIDES.store(true, std::sync::atomic::Ordering::SeqCst)
             }
-            "--fix-combined" => crate::fixes::COMBINED.store(true, std::sync::atomic::Ordering::SeqCst),
+            fix if fix.starts_with("--fix-") && crate::fixes::enable(fix) => {}
             "--quiet" | "-q" => quiet = true,
             "--timings" => timings = true,
             other if other.starts_with('-') => {
-                eprintln!("Unknown option '{}'
+                eprintln!(
+                    "Unknown option '{}'
 
-{}", other, HELP);
+{}",
+                    other, HELP
+                );
                 return ExitCode::from(2);
             }
             other => batchfile = Some(PathBuf::from(other.trim_matches('"'))),
