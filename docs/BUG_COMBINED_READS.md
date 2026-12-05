@@ -1,3 +1,5 @@
+<img src="../logo/rustitch_icon.svg" alt="Rustitch" width="72" align="right">
+
 # Bug Stitch 1.5 : les reads fusionnés (`Combined`) ne pèsent rien dans le consensus
 
 **Logiciel concerné** : Stitch 1.5.0 (C#, Snijderlab), reproduit à l'identique par Rustitch par défaut.

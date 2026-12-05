@@ -1,3 +1,5 @@
+<img src="logo/rustitch_icon.svg" alt="Rustitch" width="72" align="right">
+
 # Porting notes: Stitch (C#, .NET 7) → stitch-rs (Rust)
 
 ## Reference build (C#)

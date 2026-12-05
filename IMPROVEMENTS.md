@@ -1,3 +1,5 @@
+<img src="logo/rustitch_icon.svg" alt="Rustitch" width="72" align="right">
+
 # Rustitch: improvements done and proposed
 
 Rule: by default the exports (FASTA, CSV, HTML) stay identical to Stitch 1.5 so that every run can be checked

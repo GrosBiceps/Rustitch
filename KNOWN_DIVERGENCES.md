@@ -1,3 +1,5 @@
+<img src="logo/rustitch_icon.svg" alt="Rustitch" width="72" align="right">
+
 # Known divergences and C# behaviours ported as-is
 
 Policy: the C# code is the specification. Behaviour that looks like a bug is **ported unchanged** and listed

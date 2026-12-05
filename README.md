@@ -1,3 +1,18 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="logo/rustitch_banner_dark.svg">
+    <img alt="Rustitch: antibody assembly from de novo peptides, in Rust" src="logo/rustitch_banner.svg" width="760">
+  </picture>
+</p>
+
+<p align="center">
+  <img alt="Output identical to Stitch 1.5" src="https://img.shields.io/badge/output-identical%20to%20Stitch%201.5-25A08A">
+  <img alt="14 to 67 times faster" src="https://img.shields.io/badge/speed-14%E2%80%9367%C3%97%20faster-E8471F">
+  <img alt="Windows and Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-5E80BC">
+  <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-E8471F?logo=rust&logoColor=white">
+  <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-23272E">
+</p>
+
 # Rustitch
 
 Rust port of [Stitch](https://github.com/snijderlab/stitch) 1.5 (Snijderlab, MIT): template-based assembly of

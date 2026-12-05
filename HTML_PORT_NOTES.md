@@ -1,3 +1,5 @@
+<img src="logo/rustitch_icon.svg" alt="Rustitch" width="72" align="right">
+
 # HTML report port (step 3) — notes
 
 Goal: `report.html` + `report/{reads,templates,recombined-templates}/*.html` byte-identical to C# except the

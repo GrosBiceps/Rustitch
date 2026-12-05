@@ -1,3 +1,5 @@
+<img src="../logo/rustitch_icon.svg" alt="Rustitch" width="72" align="right">
+
 # Audit des bugs de Stitch 1.5 affectant les résultats
 
 **Contexte** : pendant le portage de Stitch 1.5 (C#) en Rust (Rustitch), chaque ligne du code C# a été transcrite.
