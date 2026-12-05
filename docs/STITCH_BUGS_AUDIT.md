@@ -172,6 +172,32 @@ alignements finissent rarement par des X supprimés.
   templates par le rapport HTML, identifiants `REC-0-1_002`, index de groupe « Decoy ») sont listées dans
   `KNOWN_DIVERGENCES.md` ; elles n'affectent pas les séquences des configurations testées.
 
+### Dépendances à l'environnement et concurrence
+
+Recherche des entrées « ambiantes » du code C# (culture, horloge, hasard, threads), sur le modèle du skill
+`detect-static-dependencies` de [dotnet/skills](https://github.com/dotnet/skills) :
+
+- **Culture** : `Program.cs:18` force `en-GB` pour tout le processus (la culture suit les tâches de
+  `Parallel.ForEach`). Les `double.TryParse` / `Convert.ToDouble` des batchfiles et des fichiers PEAKS/Casanovo ne
+  dépendent donc pas de la langue de Windows (pas de piège virgule/point sur un poste français).
+- **Horloge** : `DateTime.Now` sert seulement à l'horodatage du rapport HTML et aux motifs `{date}`/`{time}` des
+  chemins. Sans effet sur les résultats.
+- **Hasard** : un seul `new Random(42)` (choix du groupe externe de l'arbre phylogénétique), graine fixe.
+- **Concurrence, TemplateMatching** (`Run.cs:189`) : chaque segment est aligné dans un thread, puis
+  `matches[read].AddRange(...)` est appelé sur des listes partagées sans verrou. Deux effets possibles :
+  1. *ordre des matchs selon l'ordre d'arrivée des threads* : mesuré sans effet. Rustitch a été relancé avec
+     l'ordre des segments inversé et 4 ordres aléatoires sur les 13 jeux (9 benchmarks + 4 Casanovo) :
+     65 comparaisons sur 65 identiques à l'octet près (FASTA, CSV, rapport HTML) ;
+  2. *entrées perdues ou exception* (écritures concurrentes de `List<T>`) : possible en théorie, jamais observé
+     sur 28 exécutions C# de référence (14 jeux × 2), toutes identiques entre elles et à Rustitch. Si cela arrive,
+     des matchs disparaissent sans message. Rustitch n'a pas ce risque (fusion séquentielle).
+- **Concurrence, rapport HTML** : les pages annexes (reads, templates) sont générées en parallèle mais n'utilisent
+  aucun des compteurs statiques (`graph_counter`, `table_counter`, collapsible) : pas de course. `Template.AddMatch`
+  est protégé par un verrou.
+- **Plateforme** : `Math.Log10` (intensité des reads PEAKS) dépend de la bibliothèque mathématique du système.
+  Stitch C# exécuté sous Linux donne des valeurs de support HTML qui diffèrent de Windows au dernier chiffre ;
+  les séquences FASTA et les CSV ne changent pas. Rustitch suit la même règle (voir `KNOWN_DIVERGENCES.md`, D7).
+
 ## Limites
 
 - 9 benchmarks PEAKS à séquence connue et 4 jeux Casanovo évalués par proxy : suffisant pour établir le sens de
