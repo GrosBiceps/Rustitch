@@ -11,7 +11,7 @@ données). Chaque correction est une option `--fix-…` désactivée par défaut
 
 | # | Défaut | Où (C#) | Effet mesuré | Option Rustitch | Recommandation |
 |---|---|---|---|---|---|
-| 1 | Reads fusionnés à score positionnel nul | `OpenReads/Read.cs` l. 954-995 | **Fort** : −8 erreurs sur 118, 5 chaînes améliorées, aucune dégradée ; +2/+3 peptides confirmés sur Casanovo | `--fix-combined` | **Activer** |
+| 1 | Reads fusionnés à score positionnel nul | `OpenReads/Read.cs` l. 954-995 | **Le plus important des six** : −8 erreurs sur 118, 5 chaînes améliorées, aucune dégradée ; +2/+3 peptides confirmés sur Casanovo | `--fix-combined` | **Activer** |
 | 2 | Aire des reads fusionnés perdue | `Read.cs` l. 961, `Template.cs` l. 102 | Rapport HTML uniquement : 70 à 85 % de l'aire absente des totaux | `--fix-combined-area` | Activer pour lire les aires |
 | 3 | Couvertures décalées lors de la jonction CDR3 | `RunParameters/Run.cs` l. 341, 353-356 | Faible : −1 erreur (3576 HC), quelques résidus de jonction changés | `--fix-join-doc` | Activer |
 | 4 | Pénalité d'extension sur un gap existant jamais appliquée | `Structs/Alignment.cs` l. 113 | Très faible : −1 erreur (3634 HC) | `--fix-gap-extend` | Activer |
@@ -20,6 +20,48 @@ données). Chaque correction est une option `--fix-…` désactivée par défaut
 
 `--fix-all` active les six. Sur les 9 benchmarks à séquence connue : 118 erreurs avec Stitch, **108** avec
 `--fix-all`, et aucune chaîne n'est dégradée.
+
+## Les corrections améliorent-elles la reconstruction ?
+
+**Oui, mais modestement, et sans garantie pour un run donné.**
+
+Ce que les mesures établissent :
+
+- **Le sens de l'effet est fiable.** Sur les 16 chaînes à séquence connue, `--fix-all` améliore 6 chaînes, n'en
+  dégrade aucune et laisse les 10 autres inchangées (test des signes : p = 0,03 bilatéral). `--fix-combined` seul :
+  5 améliorées, 0 dégradée (p = 0,06).
+- **L'ampleur est faible.** Sur 1 880 résidus attendus, l'identité passe de 93,7 % (Stitch) à 94,2 %
+  (`--fix-combined`) et 94,3 % (`--fix-all`) : 10 erreurs corrigées sur 118, soit environ une erreur sur douze.
+  Les gains se concentrent sur quelques chaînes (227 LC : 8 → 4 erreurs) ; ailleurs le gain est de 0 ou 1 résidu.
+- **Les grosses erreurs restent.** Les chaînes les plus fausses (227 HC : 15 erreurs, 2771 HC : 17 ou 18,
+  3597 HC : 14 ou 15) ne s'améliorent presque pas. Leurs erreurs viennent des limites de la méthode (couverture des
+  reads, CDR3, choix des templates), pas de ces défauts.
+- **Sur données Casanovo réelles, l'effet n'est pas démontré.** Sur 4 jeux sans séquence connue, `--fix-combined`
+  retrouve plus de peptides confirmés sur 2 jeux (+2, +3) et autant sur les 2 autres ; `--fix-all` en perd 1 sur un
+  jeu. Avec 4 jeux et des écarts de quelques peptides, ce n'est pas statistiquement concluant.
+
+Ce que les mesures ne permettent **pas** d'affirmer :
+
+- qu'un run donné est mieux reconstruit avec les corrections : sur la plupart des chaînes le résultat est
+  identique, et un changement local peut aller dans les deux sens ;
+- que le gain observé sur les 9 benchmarks PEAKS se transpose tel quel aux données Casanovo, ni à d'autres
+  espèces ou isotypes.
+
+Pourquoi les activer malgré tout : les défauts 1 à 4 sont des erreurs de code avérées (le code ne fait pas ce que
+son auteur a écrit qu'il devait faire), leur correction ne dégrade aucune chaîne mesurée, et le défaut 1 donne un
+poids nul aux peptides observés plusieurs fois, c'est-à-dire aux plus fiables.
+
+Recommandation :
+
+| Usage | Options |
+|---|---|
+| Comparaison avec Stitch, diagnostic de référence | aucune (sortie identique à Stitch 1.5) |
+| Meilleure reconstruction | `--fix-combined --fix-combined-area --fix-join-doc --fix-gap-extend` |
+| À éviter pour l'instant | `--fix-casanovo-scores` (et donc `--fix-all`) : aucun gain mesuré, −1 peptide sur un jeu |
+
+Pour savoir si un run précis est mieux reconstruit, le lancer dans les deux modes, repérer les positions qui
+changent avec `rustitch diff`, et vérifier ces positions avec des données indépendantes (peptides confirmés par
+recherche en base, autre enzyme, séquençage).
 
 ## Méthode de mesure
 

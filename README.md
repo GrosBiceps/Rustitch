@@ -44,6 +44,19 @@ Same syntax as Stitch. Supported: `Input` with `Peaks` (format X+) and `Casanovo
 (`RawDataDirectory`, `XleDisambiguation`) and the other input formats are not available; unsupported keys stop
 the run with an explicit error rather than being ignored.
 
+## Fixes for Stitch bugs (opt-in)
+
+By default Rustitch reproduces Stitch 1.5 exactly, bugs included. Opt-in fixes are available; on the Stitch
+benchmarks they lower the residue errors from 118 to 108–110 out of 1 880 (identity 93.7 % → 94.2 %), improve
+5–6 of 16 chains and degrade none. The gain is consistent but small and is not guaranteed for a given run.
+Recommended set for the best reconstruction:
+
+```bash
+rustitch run my_batchfile.txt --fix-combined --fix-combined-area --fix-join-doc --fix-gap-extend
+```
+
+Details, measurements and limits: [`docs/STITCH_BUGS_AUDIT.md`](docs/STITCH_BUGS_AUDIT.md).
+
 ## Faithfulness
 
 Behaviour of the C# code that looks like a bug is reproduced on purpose and documented in
