@@ -8,12 +8,12 @@ use rayon::prelude::*;
 use regex::Regex;
 
 use super::asides::{create_read_aside, create_template_aside, Ctx};
-use super::builder::{Html, COLLAPSIBLE_COUNTER};
+use super::builder::Html;
 use super::common::{
     aside_identifier, aside_link_html, aside_name, aside_raw_link, link_to_folder,
     recombine_high_decoy_warning, template_high_decoy_warning, warning, AsideType,
 };
-use super::graphs::{annotate_doc_data, bargraph, GRAPH_COUNTER};
+use super::graphs::{annotate_doc_data, bargraph};
 use super::help;
 use super::tables::{cdr_table, create_reads_table, create_segment_table, CdrRead, TABLE_COUNTER};
 use crate::batchfile::{Run, SourceFile};
@@ -994,9 +994,7 @@ impl<'a> HtmlReport<'a> {
         let stem = filename.file_stem().unwrap().to_string_lossy().to_string();
         let full_assets_folder = filename.parent().unwrap().join(&stem);
         std::fs::create_dir_all(&full_assets_folder).map_err(|e| e.to_string())?;
-        COLLAPSIBLE_COUNTER.store(0, Ordering::SeqCst);
-        TABLE_COUNTER.store(0, Ordering::SeqCst);
-        GRAPH_COUNTER.store(0, Ordering::SeqCst);
+        // The C# counters are static for the whole process: several HTML reports of one run continue the numbering.
         copy_assets(&full_assets_folder);
         let trees = build_trees(asm, run.template_matching.build_tree);
         let report = HtmlReport {

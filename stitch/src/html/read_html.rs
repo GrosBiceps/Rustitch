@@ -289,7 +289,7 @@ pub fn read_meta_html(read: &Read, area_range: (f64, f64)) -> Html {
             html.oac("h3", "", "Scan ID");
             html.oac("p", "", &c.scan_id.to_string());
             html.oac("h3", "", "Fragmentation Method (set in batchfile)");
-            html.oac("p", "", "All");
+            html.oac("p", "", &c.fragmentation_method);
             html.add(&sequence_html(&read.sequence));
             html.add(&file_html(read.file.as_deref()));
         }

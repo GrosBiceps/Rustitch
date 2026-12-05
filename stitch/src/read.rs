@@ -137,6 +137,7 @@ pub struct CasanovoMeta {
     pub scan_id: i32,
     /// `Intensity = 0.5 + score / 2` (set in the constructor)
     pub intensity: f64,
+    pub fragmentation_method: String,
 }
 
 #[derive(Clone, Debug)]

@@ -681,6 +681,8 @@ pub struct CasanovoSettings {
     pub name: String,
     pub cutoff_score: f64,
     pub filter_ppm: i32,
+    /// `FragmentationMethod` as shown by Stitch (`FragmentationType.ToString()`), default "All".
+    pub fragmentation_method: String,
 }
 
 /// `OpenReads.Casanovo` (no RawDataDirectory).
@@ -803,6 +805,7 @@ pub fn casanovo(
                 source_file,
                 scan_id,
                 intensity: 0.5 + score / 2.0,
+                fragmentation_method: settings.fragmentation_method.clone(),
             };
             let mut r = Read::casanovo(sequence, confidence, filter, meta);
             r.line = Some(*line);

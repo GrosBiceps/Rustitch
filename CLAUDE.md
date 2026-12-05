@@ -9,7 +9,7 @@ identical outputs first, then speed (rayon, per read), then simple code. Bugs ar
 - [x] Step 0: C# reference built and run twice on 9 benchmarks + monoclonal, golden outputs in `tests/golden/out/<set>.r{1,2}`.
 - [x] Step 1: core done, 10/10 sets byte-identical (1 and 24 threads). Times: tests/golden/logs/{csharp_times,rust_times}.txt
 - [x] Step 2 (scope reduced by user to Casanovo): mzTab input transcribed from C# (no rustyms: identical output required). 4 igpipe Casanovo sets as golden.
-- [x] Step 3: HTML report, byte-identical to C# (only timestamp + version differ) on all 12 checked sets (9 benchmarks, monoclonal, 2 Casanovo; Casanovo sets pending C# golden). Check: `bash scripts/check_all.sh`.
+- [x] Step 3: HTML report, byte-identical to C# (only timestamp + version differ) on all 14 checked sets (9 benchmarks, monoclonal, 4 Casanovo). Check: `bash scripts/check_all.sh`.
 - [x] Speed: sparse scoring matrix + per-read lookup tables (fast_match.rs), same algorithm and outputs.
 - [x] Independent: data/ (alphabets, templates stitch_1.5 + imgt_patched from igpipe, examples), assets/images embedded, binaries rustitch + stitch, `rustitch diff`, `--compat`. Proposals: IMPROVEMENTS.md.
 

@@ -75,6 +75,12 @@ fn run(args: &[String]) -> ExitCode {
             }
             "--quiet" | "-q" => quiet = true,
             "--timings" => timings = true,
+            other if other.starts_with('-') => {
+                eprintln!("Unknown option '{}'
+
+{}", other, HELP);
+                return ExitCode::from(2);
+            }
             other => batchfile = Some(PathBuf::from(other.trim_matches('"'))),
         }
         i += 1;

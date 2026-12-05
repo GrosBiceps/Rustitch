@@ -42,3 +42,12 @@ here. Nothing was fixed. "Ported as-is" = the Rust output is identical to the C#
 - `double.ToString("F2")`: exact binary value, exact midpoints rounded to even (`0.125 → 0.12`, `16.125 → 16.12`).
 - `Dictionary` enumeration = insertion order (no removals) → `IndexMap`.
 - `Math.Round` = banker's rounding (Relative scoring).
+
+## Audit (2026-12-05)
+
+Extra C# reference runs on variants of benchmark 2489 (`tests/golden/batch_variants*`), all identical:
+no Recombine, Recombine N = 2, EnforceUnique False, EnforceUnique 0.8 non-localised, two PEAKS inputs with
+MinimalScore, Casanovo with `FragmentationMethod`, two HTML reports in one batchfile. Fixed during the audit:
+HTML counters must not be reset between several HTML reports of one run; `FragmentationMethod` is shown as the
+HeckLib enum name (`None, PQD, CID, HCD, ECD, ETD, UVPD, UVPDplus, EThcD, ETciD, All`); unknown CLI options
+are rejected.

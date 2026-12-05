@@ -726,12 +726,32 @@ fn parse_recombine(node: &Node) -> Result<(RecombineParameter, Vec<Node>)> {
     Ok((rec, order))
 }
 
+/// `Enum.TryParse<HeckLib.masspec.Spectrum.FragmentationType>(value, ignoreCase: true)` then `ToString()`.
+fn parse_fragmentation_type(value: &str) -> Result<String> {
+    const NAMES: [&str; 11] = ["None", "PQD", "CID", "HCD", "ECD", "ETD", "UVPD", "UVPDplus", "EThcD", "ETciD", "All"];
+    let mut combined: i64 = 0;
+    for part in value.split(',') {
+        let p = part.trim();
+        let v = if let Ok(n) = p.parse::<i64>() {
+            n
+        } else {
+            NAMES.iter().position(|n| n.eq_ignore_ascii_case(p)).ok_or_else(|| format!("Not a valid option for FragmentationMethod: '{}'. Valid options are: {}", value, NAMES.join(", ")))? as i64
+        };
+        combined |= v;
+    }
+    Ok(match usize::try_from(combined).ok().and_then(|i| NAMES.get(i)) {
+        Some(n) => n.to_string(),
+        None => combined.to_string(),
+    })
+}
+
 fn parse_casanovo(n: &Node) -> Result<CasanovoSettings> {
     let mut c = CasanovoSettings {
         path: PathBuf::new(),
         name: String::new(),
         cutoff_score: 0.0,
         filter_ppm: -1,
+        fragmentation_method: "All".to_string(),
     };
     for v in n.multi()? {
         match v.name.as_str() {
@@ -747,7 +767,8 @@ fn parse_casanovo(n: &Node) -> Result<CasanovoSettings> {
             }
             "filterppm" => c.filter_ppm = range(parse_int(v)?, 0, None, "FilterPPM")?,
             // Only used to load raw data (out of scope); accepted without effect.
-            "fragmentationmethod" => {}
+            // Only used for raw data in Stitch, but shown in the HTML report of each read.
+            "fragmentationmethod" => c.fragmentation_method = parse_fragmentation_type(v.single()?)?,
             "rawdatadirectory" => {
                 return Err("RawDataDirectory needs raw data (out of scope)".to_string())
             }
