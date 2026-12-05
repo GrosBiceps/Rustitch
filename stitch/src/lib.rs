@@ -12,6 +12,7 @@ pub mod cli;
 pub mod diff;
 pub mod enforce_unique;
 pub mod fast_match;
+pub mod fixes;
 pub mod helper;
 pub mod html;
 pub mod open_reads;

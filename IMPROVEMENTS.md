@@ -22,7 +22,8 @@ against the C# version (`rustitch diff`). Anything that changes results must be 
 
 1. **`--fix-known-bugs`** for the C# bugs listed in `KNOWN_DIVERGENCES.md`, most relevant first:
    - merged duplicate reads (`Combined`) get an all-zero positional score, so they weigh nothing in the
-     consensus and depth of coverage (#2);
+     consensus and depth of coverage (#2). **Done as `--fix-combined`**, measured in `docs/BUG_COMBINED_READS.md`
+     (+0.7 to +3.5 % identity on 5 of 16 benchmark chains, never worse);
    - the "gap char in the sequence" extend-penalty rule never applies (#1);
    - `REC-0-1_002` identifiers and the decoy group index mismatch when a Decoy group is not last (#5, #8);
    - CDR joining uses misaligned positional scores (#6) and the last overlap for all combinations with N > 1 (#7).

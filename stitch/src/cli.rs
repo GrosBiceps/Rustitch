@@ -18,7 +18,10 @@ Options for run:
   --compat          HTML footer exactly as Stitch (no Rustitch mention), for strict diffs
   --timings         print the time of each step
   --no-asides       HTML report without the per read/template detail pages (faster on big datasets)
-  -q, --quiet       no progress messages or warnings";
+  -q, --quiet       no progress messages or warnings
+
+Opt-in fixes of Stitch bugs (change the results, see KNOWN_DIVERGENCES.md):
+  --fix-combined    merged duplicate reads keep the mean positional score of their reads (Stitch: zeros)";
 
 /// Command line entry point of both binaries (`rustitch` and `stitch`).
 pub fn main() -> ExitCode {
@@ -73,6 +76,7 @@ fn run(args: &[String]) -> ExitCode {
             "--no-asides" => {
                 crate::html::report::NO_ASIDES.store(true, std::sync::atomic::Ordering::SeqCst)
             }
+            "--fix-combined" => crate::fixes::COMBINED.store(true, std::sync::atomic::Ordering::SeqCst),
             "--quiet" | "-q" => quiet = true,
             "--timings" => timings = true,
             other if other.starts_with('-') => {

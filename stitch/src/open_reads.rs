@@ -558,8 +558,14 @@ pub fn clean_up_input(
             }
             Some(existing) => {
                 let first = Arc::new(existing.clone());
+                let (ps1, ps2) = (first.sequence.positional_score.clone(), read.sequence.positional_score.clone());
                 *existing =
                     Read::combined(read.seq().to_vec(), filter, vec![first, Arc::new(read)]);
+                // Opt-in fix (KNOWN_DIVERGENCES #2): start from the mean of the first two reads instead of zeros,
+                // as the running mean of AddChild intends.
+                if crate::fixes::COMBINED.load(std::sync::atomic::Ordering::Relaxed) && ps1.len() == ps2.len() {
+                    existing.sequence.positional_score = ps1.iter().zip(&ps2).map(|(a, b)| (a * 1.0 + b) / 2.0).collect();
+                }
             }
             None => {
                 if read.seq().iter().any(|a| !alphabet.contains(*a)) {
