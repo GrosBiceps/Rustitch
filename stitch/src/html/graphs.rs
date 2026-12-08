@@ -24,7 +24,7 @@ pub fn annotation_name(a: Annotation) -> &'static str {
         Annotation::Cdr2 => "CDR2",
         Annotation::Cdr3 => "CDR3",
         Annotation::Conserved => "Conserved",
-        Annotation::PossibleGlycan => "PossibleGlycan",
+        Annotation::PossibleGlycan => "Glycosylationsite",
         Annotation::Other => "Other",
     }
 }

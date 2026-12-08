@@ -217,7 +217,7 @@ pub fn create_template_aside(ctx: &Ctx, template: &Template, aside: AsideType) -
     }
     html.open(
         "div",
-        &format!("id='{} class='info-block template-info'", id),
+        &format!("id='{}' class='info-block template-info'", id),
     );
     html.oac("h1", "", &format!("{} {}", title, human_id));
     html.tag_with_help(
@@ -485,8 +485,8 @@ fn create_annotated_sequence(ctx: &Ctx, template: &Template, annotated: &[Annota
     html.open("textarea", "class='graph-data hidden' aria-hidden='true'");
     let (mut c, mut g, mut d) = (String::new(), String::new(), String::new());
     for col in &columns {
-        c.push_str(&col.0);
-        g.push_str(&col.1);
+        c.push_str(&col.1);
+        g.push_str(&col.0);
         d.push_str(&col.2);
     }
     html.content(&format!(

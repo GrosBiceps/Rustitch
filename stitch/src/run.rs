@@ -598,33 +598,33 @@ impl Assembly {
     pub fn annotation<'a>(&'a self, t: &'a Template) -> &'a Vec<Annotation> {
         t.cached_annotation(|| match &t.recombination {
             Some(rec) => {
-                let seq: Vec<u8> = rec
-                    .iter()
-                    .flat_map(|r| self.template(r).sequence.iter().cloned())
-                    .collect();
-                let m = align_consensus_with_template(t, Some(seq));
+                // Build `seq` and `annotated` strictly 1:1 from each segment's template sequence
+                // and FASTA annotations (including any GapHead/GapTail `X` padding added in
+                // `batchfile.rs`) so IGHJ CDR3 / Conserved WGxG and IGHC glycosylation sites stay
+                // aligned across `*` gaps and segment overlaps.
+                let mut seq: Vec<u8> = Vec::new();
                 let mut annotated: Vec<(Annotation, String)> = Vec::new();
                 for r in rec {
                     let item = self.template(r);
-                    let flat = item.consensus_flat();
-                    let x_start = flat.iter().take_while(|a| **a == b'X').count();
-                    let main = flat
-                        .iter()
-                        .skip(x_start)
-                        .take_while(|a| **a != b'X')
-                        .count();
-                    let sequence = &flat[x_start..x_start + main];
-                    let ann = self.annotation(item);
-                    for (a, c) in ann
-                        .iter()
-                        .skip(x_start)
-                        .take(main)
-                        .skip(item.overlap)
-                        .zip(sequence.iter())
-                    {
-                        annotated.push((*a, (*c as char).to_string()));
+                    seq.extend_from_slice(&item.sequence);
+                    if let Some(pieces) = fasta_annotation(item) {
+                        let ann_len: usize = pieces.iter().map(|(_, s)| s.chars().count()).sum();
+                        if ann_len == item.sequence.len() {
+                            annotated.extend(pieces);
+                        } else {
+                            annotated.push((
+                                Annotation::None,
+                                String::from_utf8_lossy(&item.sequence).into_owned(),
+                            ));
+                        }
+                    } else {
+                        annotated.push((
+                            Annotation::None,
+                            String::from_utf8_lossy(&item.sequence).into_owned(),
+                        ));
                     }
                 }
+                let m = align_consensus_with_template(t, Some(seq));
                 annotate(&m, Some(&annotated))
             }
             None => {
