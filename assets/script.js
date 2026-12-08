@@ -1,5 +1,4 @@
 "use strict";
-const { invoke } = window.__TAURI__.tauri;
 var assets_folder = undefined;
 
 function sortTable(id, column_number, type) {
@@ -281,307 +280,118 @@ function HighlightAmbiguous(position, alignment_position) {
 
 /* Spectrum viewer code */
 function SpectrumSetUp() {
-    // Settings
-    var elements = document.querySelectorAll("#spectrum-wrapper .graphics-settings input");
+    var elements = document.querySelectorAll(".spectrum .peptide span");
     for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("change", GraphicsSettings);
+        elements[i].addEventListener("mouseenter", e => { ToggleHighlight(e, false, true) });
+        elements[i].addEventListener("mouseleave", e => { ToggleHighlight(e, false, false) });
+        elements[i].addEventListener("focusin", e => { ToggleHighlight(e, false, true) });
+        elements[i].addEventListener("focusout", e => { ToggleHighlight(e, false, false) });
+        elements[i].addEventListener("mouseup", e => { ToggleHighlight(e, true) });
+        elements[i].addEventListener("keyup", e => { if (e.key == "Enter") ToggleHighlight(e, true) });
     }
-    var elements = document.querySelectorAll("#spectrum-wrapper .graphics-settings button");
+    var elements = document.querySelectorAll(".spectrum .legend .ion");
     for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("click", GraphicsSettings);
+        elements[i].addEventListener("mouseenter", e => { ToggleHighlight(e, false, true) });
+        elements[i].addEventListener("mouseleave", e => { ToggleHighlight(e, false, false) });
+        elements[i].addEventListener("focusin", e => { ToggleHighlight(e, false, true) });
+        elements[i].addEventListener("focusout", e => { ToggleHighlight(e, false, false) });
+        elements[i].addEventListener("mouseup", e => { ToggleHighlight(e, true) });
+        elements[i].addEventListener("keyup", e => { if (e.key == "Enter") ToggleHighlight(e, true) });
     }
-    document.querySelectorAll("#spectrum-wrapper .error-graph-settings input")
-        .forEach(ele => ele.addEventListener("change", ErrorGraphSettings));
-    var elements = document.querySelectorAll("#spectrum-wrapper .error-graph-settings .manual-zoom input");
+    var elements = document.querySelectorAll(".spectrum .legend .unassigned");
     for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("change", ManualZoomSpectrumGraph);
+        elements[i].addEventListener("keyup", e => { if (e.key == "Enter") e.target.click() });
     }
-    var elements = document.querySelectorAll("#spectrum-wrapper .peptide-settings input");
+    var elements = document.querySelectorAll(".spectrum .legend input");
     for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("change", PeptideSettings);
+        elements[i].addEventListener("change", SpectrumInputChange);
     }
-    var elements = document.querySelectorAll("#spectrum-wrapper .peptide-settings button");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("click", PeptideSettings);
-    }
-    var elements = document.querySelectorAll("#spectrum-wrapper .spectrum-settings input");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("change", SpectrumSettings);
-    }
-    var elements = document.querySelectorAll("#spectrum-wrapper .spectrum-settings button");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("click", SpectrumSettings);
-    }
-    var elements = document.querySelectorAll("#spectrum-wrapper .spectrum-settings .manual-zoom input");
+    var elements = document.querySelectorAll(".spectrum>.manual-zoom input");
     for (let i = 0; i < elements.length; i++) {
         elements[i].addEventListener("change", ManualZoom);
     }
-    var elements = document.querySelectorAll("#spectrum-wrapper .spectrum-settings .reset-zoom");
+    var elements = document.querySelectorAll(".spectrum-graph .manual-zoom input");
+    for (let i = 0; i < elements.length; i++) {
+        elements[i].addEventListener("change", ManualZoomSpectrumGraph);
+    }
+    var elements = document.querySelectorAll(".spectrum-graph .plot");
+    for (let i = 0; i < elements.length; i++) {
+        elements[i].addEventListener("mousemove", SpectrumGraphMouseMove)
+    }
+    var elements = document.querySelectorAll(".spectrum .render-setup input");
+    for (let i = 0; i < elements.length; i++) {
+        elements[i].addEventListener("change", RenderSetup);
+    }
+    var elements = document.querySelectorAll(".spectrum .wrapper");
+    for (let i = 0; i < elements.length; i++) {
+        elements[i].addEventListener("mousedown", spectrumDragStart)
+        elements[i].addEventListener("mousemove", spectrumDrag)
+        elements[i].addEventListener("mouseup", spectrumDragEnd)
+        elements[i].addEventListener("mouseout", spectrumDragOut)
+    }
+    var elements = document.querySelectorAll(".spectrum .canvas");
+    for (let i = 0; i < elements.length; i++) {
+        var d = elements[i].dataset;
+        d.minMz = 0;
+        d.maxMz = d.initialMaxMz;
+        d.maxIntensity = d.initialMaxIntensity;
+    }
+    var elements = document.querySelectorAll(".spectrum .zoom-out");
     for (let i = 0; i < elements.length; i++) {
         elements[i].addEventListener("mouseup", spectrumZoomOut)
         elements[i].addEventListener("keyup", e => { if (e.key == "Enter") spectrumZoomOut(e) })
     }
-
-    // Legend
-    var elements = document.querySelectorAll("#spectrum-wrapper .legend .ion");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("mouseenter", e => { ToggleHighlight(e.target, false, true) });
-        elements[i].addEventListener("mouseleave", e => { ToggleHighlight(e.target, false, false) });
-        elements[i].addEventListener("focusin", e => { ToggleHighlight(e.target, false, true) });
-        elements[i].addEventListener("focusout", e => { ToggleHighlight(e.target, false, false) });
-        elements[i].addEventListener("mouseup", e => { ToggleHighlight(e.target, true) });
-        elements[i].addEventListener("keyup", e => { if (e.key == "Enter") e.target.click() });
-    }
-    var elements = document.querySelectorAll("#spectrum-wrapper .legend .unassigned");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("keyup", e => { if (e.key == "Enter") e.target.click() });
-    }
-    var elements = document.querySelectorAll("#spectrum-wrapper .legend .legend-peptide");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("keyup", e => { if (e.key == "Enter") e.target.click() });
-    }
-    var elements = document.querySelectorAll("#spectrum-wrapper .legend input");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("change", SpectrumInputChange);
-    }
-
-    // Peptide
-    var elements = document.querySelectorAll("#spectrum-wrapper .peptide span");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("mouseenter", e => { SequenceElementEvent(e, false, true) });
-        elements[i].addEventListener("mouseleave", e => { SequenceElementEvent(e, false, false) });
-        elements[i].addEventListener("focusin", e => { SequenceElementEvent(e, false, true) });
-        elements[i].addEventListener("focusout", e => { SequenceElementEvent(e, false, false) });
-        elements[i].addEventListener("mousedown", e => { SequenceElementEvent(e, false, true) });
-        elements[i].addEventListener("mouseup", e => { SequenceElementEvent(e, true) });
-        elements[i].addEventListener("keyup", e => { if (e.key == "Enter") e.target.click() });
-    }
-
-    // Spectrum
-    document.querySelectorAll("#spectrum-wrapper .wrapper").forEach(element => {
-        element.addEventListener("mousedown", spectrumDragStart)
-        element.addEventListener("mousemove", spectrumDrag)
-        element.addEventListener("mouseup", spectrumDragEnd)
-        element.addEventListener("mouseout", spectrumDragOut)
-    })
-    document.querySelectorAll("#spectrum-wrapper .peak").forEach(element => {
-        element.addEventListener("mousedown", spectrumDistanceStart)
-        element.addEventListener("mouseup", spectrumDistanceEnd)
-    })
-    document.querySelectorAll("#spectrum-wrapper .canvas-wrapper").forEach(element => {
-        var d = element.dataset;
-        d.minMz = 0;
-        d.maxMz = d.initialMaxMz;
-        d.maxIntensity = d.initialMaxIntensity;
-    })
-    document.querySelectorAll("#spectrum-wrapper .peak:not(.fragment)").forEach(element => {
-        element.addEventListener("click", ForceShowLabels)
-    })
-    document.querySelectorAll("#spectrum-wrapper .canvas-spectrum").forEach(element => {
-        element.addEventListener("wheel", spectrumScroll)
-    })
-    document.addEventListener("keyup", e => {
-        if (e.key == "0" && e.ctrlKey) {
-            spectrumZoomOut(e)
-        } else if ((e.key == "=" || e.key == "-") && e.ctrlKey) {
-            const wrapper = document.querySelector(".canvas-wrapper");
-            const minMz = Number(wrapper.dataset.minMz);
-            const maxMz = Number(wrapper.dataset.maxMz);
-            const delta = 0.05 * (maxMz - minMz);
-            const direction = (e.key == "-") ? -1 : 1;
-            Zoom(wrapper, Math.max(0, minMz + direction * delta * 0.5), maxMz - direction * delta * 0.5, Number(wrapper.dataset.maxIntensity));
-        }
-    })
-
-    // Spectrum graph
-    var elements = document.querySelectorAll("#spectrum-wrapper .error-graph");
-    for (let i = 0; i < elements.length; i++) {
-        elements[i].addEventListener("mousemove", SpectrumGraphMouseMove)
-    }
-
-    // Make the axes look nice
-    UpdateSpectrumAxes(document.querySelector("#spectrum-wrapper .canvas-wrapper"));
-
-    // Update error graph
-    UpdateErrorGraph()
-}
-
-/**
- * Force show the labels of a peak (click event)
- * @param {MouseEvent} e The event
- */
-function ForceShowLabels(e) {
-    let spectrum = document.getElementById("spectrum-wrapper");
-    if (spectrum.classList.contains("force-show-label")) {
-        if ("showLabelManually" in e.target.dataset) {
-            delete e.target.dataset.showLabelManually;
-        } else {
-            e.target.dataset.showLabelManually = "true";
-        }
-    } else if (spectrum.classList.contains("force-show-m-z")) {
-        if ("showMZManually" in e.target.dataset) {
-            delete e.target.dataset.showMZManually;
-        } else {
-            e.target.dataset.showMZManually = "true";
-        }
-    } else if (spectrum.classList.contains("force-show-hide")) {
-        e.target.dataset.showLabelManually = "false";
-        e.target.dataset.showMZManually = "false";
-    }
-}
-
-
-/**
- * @type {EventTarget}
- */
-let sequence_element_start = undefined;
-/**
- * Do the event for a sequence element (one element in the peptide)
- * @param {MouseEvent} e The event
- * @param {boolean} permanent If it will be applied permanently (true if clicked, false if hovered)
- * @param {boolean?} turn_on If this is the turns on (true) or turns off (false) the event, the default is toggle (null)
- */
-function SequenceElementEvent(e, permanent, turn_on = null) {
-    // if (selected_colour != "highlight") {
-    if (e.type == "mouseup" && sequence_element_start != undefined && sequence_element_start.dataset.pos != e.target.dataset.pos) {
-        let state = sequence_element_start.classList.contains(selected_colour);
-        let start = sequence_element_start.dataset.pos.split("-");
-        let end = e.target.dataset.pos.split("-");
-        if (start[0] == end[0]) {
-            let range = [Math.min(Number(start[1]), Number(end[1])), Math.max(Number(start[1]), Number(end[1]))];
-            document.querySelectorAll(".spectrum .peptide>span[title]").forEach(element => {
-                let pos = element.dataset.pos.split("-");
-                element.classList.remove("select");
-                if (pos[0] == start[0] && Number(pos[1]) >= range[0] && Number(pos[1]) <= range[1]) {
-                    element.classList.remove("red", "green", "blue", "yellow", "purple", "default", "highlight");
-                    ToggleHighlight(element, true, (selected_colour == "remove" ? false : !state), selected_colour);//, ".p" + pos[0] + "-" + pos[1]);
-                    if (selected_colour != "remove") {
-                        element.classList.toggle(selected_colour, !state);
-                        element.classList.toggle("highlight", !state);
-                    }
-                }
-            })
-        }
-        sequence_element_start = undefined;
-    } else if (permanent) {
-        let state = e.target.classList.contains(selected_colour);
-        e.target.classList.remove("red", "green", "blue", "yellow", "purple", "default", "highlight");
-        ToggleHighlight(e.target, true, (selected_colour == "remove" ? false : !state), selected_colour);
-        if (selected_colour != "remove") {
-            e.target.classList.toggle(selected_colour, !state);
-            e.target.classList.toggle("highlight", !state);
-        }
-        sequence_element_start = undefined;
-    } else if (e.type == "mousedown") {
-        sequence_element_start = e.target;
-    } else if (e.type == "mouseenter" && sequence_element_start != undefined) {
-        let start = sequence_element_start.dataset.pos.split("-");
-        let end = e.target.dataset.pos.split("-");
-        if (start[0] == end[0]) {
-            let range = [Math.min(Number(start[1]), Number(end[1])), Math.max(Number(start[1]), Number(end[1]))];
-            document.querySelectorAll(".spectrum .peptide>span[title]").forEach(element => {
-                let pos = element.dataset.pos.split("-");
-                if (pos[0] == start[0] && Number(pos[1]) >= range[0] && Number(pos[1]) <= range[1]) {
-                    element.classList.add("select");
-                } else {
-                    element.classList.remove("select");
-                }
-            })
-        }
-    } else if (sequence_element_start == undefined && e.type == "mouseenter") {
-        let state = e.target.classList.contains(selected_colour);
-        ToggleHighlight(e.target, false, true, selected_colour);
-    } else if (sequence_element_start == undefined && e.type == "mouseleave") {
-        let state = e.target.classList.contains(selected_colour);
-        ToggleHighlight(e.target, false, false, selected_colour);
-    }
-}
-
-export function SetUpSpectrumInterface() {
-    document.getElementById("spectrum-wrapper").classList.add("error-graph-relative");
-    SpectrumSetUp();
-    var event = new Event('change');
-    document.getElementById("error-graph-y-max").dispatchEvent(event);
 }
 
 var highlight;
-/**
- * Toggle a highlight
- * @param {Element} t The target
- * @param {boolean} permanent If it will be applied permanently (true if clicked, false if hovered)
- * @param {boolean?} state If this is the apply (true) or clear (false) operation
- * @param {string} selected_colour For peptide highlights the colour selected or "default"
- */
-function ToggleHighlight(t, permanent, state, selected_colour) {
-    let current_state = t.classList.contains("permanent");
-    if (permanent) t.classList.toggle("permanent", state);
+function ToggleHighlight(event, permanent, start = null) {
+    var t = event.target; // <span> with the sequence
+    if (permanent) t.classList.toggle("permanent");
     if (t.classList.contains("permanent") && !permanent) return;
 
     highlight = t;
-    var container = document.getElementById("spectrum-wrapper");
-
-    // Set the correct state for a single peak
+    var container = t.parentElement.parentElement;
+    if (container.classList.contains("ion-series")) container = container.parentElement.parentElement;
     function toggle(element) {
-        // Make sure the n is set, this tracks the number of reasons why a peak should be highlighted
         if (element.dataset.n == undefined) element.dataset.n = 0;
         if (element.dataset.n < 0) element.dataset.n = 0;
-
-        // Clear any colour set for this peak
-        element.classList.remove("red", "green", "blue", "yellow", "purple", "default");
-
-        if (permanent) {
-            // A permanent highlight, where this position or ion type is clicked
-            if (state === true) {
-                // If this position in the peptide was already highlighted do not add one to n
-                if (current_state != state) element.dataset.n = Number(element.dataset.n) + 1;
-
-                // Set up the classes
-                if (element.dataset.n == 1) element.classList.add("highlight");
-                element.classList.add(selected_colour);
-            }
-            else if (state === false) {
-                if (current_state != state) element.dataset.n = Number(element.dataset.n) - 1;
-
-                // Set up the classes
-                if (element.dataset.n <= 0) element.classList.remove("highlight");
-                element.classList.remove(selected_colour);
-            } else {
-                console.error("When using 'permanent' the state should be set");
-            }
+        if ((permanent && t.classList.contains("permanent"))) {
+            element.dataset.n = Number(element.dataset.n) + 1;
+            if (element.dataset.n == 1) element.classList.add("highlight");
+        }
+        else if (permanent) {
+            element.dataset.n = Number(element.dataset.n) - 1;
+            if (element.dataset.n <= 0) element.classList.remove("highlight");
         } else {
-            // A temporary highlight, while hovering over this position or ion type
             if (element.dataset.n == undefined || element.dataset.n == 0) {
-                if (state === true) {
-                    element.classList.add("highlight", selected_colour);
-                } else if (state === null) {
-                    element.classList.toggle("highlight", selected_colour);
+                if (start) {
+                    element.classList.add("highlight");
+                } else if (start == null) {
+                    element.classList.toggle("highlight");
                 } else {
-                    element.classList.remove("highlight", selected_colour);
+                    element.classList.remove("highlight");
                 }
             }
         }
     }
-
-    // Select all peaks for this operation
     container.querySelectorAll(".canvas").forEach(canvas => {
-        let selector = "";
-        if (t.classList.contains("n-term")) {
-            selector = ":is(.a, .b, .c, .d, .v)";
-        } else if (t.classList.contains("c-term")) {
-            selector = ":is(.w, .x, .y, .z)";
-        } else if (t.classList.contains("ion")) {
+        if (t.classList.contains("ion")) {
             var cl = t.classList[1];
-            selector = "." + cl;
-        } else if (t.classList.contains("name")) {
-            selector = ".p" + t.dataset.pos;
+            var elements = canvas.querySelectorAll("." + cl);
+            for (let i = 0; i < elements.length; i++) {
+                toggle(elements[i]);
+            }
         } else {
-            selector = ".p" + t.dataset.pos;
+            var peaks = canvas.children;
+            for (let i = 0; i < peaks.length; i++) {
+                if (peaks[i].dataset.pos == t.dataset.pos) {
+                    toggle(peaks[i]);
+                }
+            }
         }
-        canvas.querySelectorAll(selector).forEach(element => toggle(element))
     })
 
-    // Set the state for the whole canvas (is there anything highlighted still)
-    if (state === true || container.querySelector(".permanent") != null) {
+    if (start || container.querySelector(".permanent") != null) {
         container.querySelectorAll(".canvas").forEach(canvas => {
             canvas.classList.add("highlight");
         })
@@ -592,13 +402,47 @@ function ToggleHighlight(t, permanent, state, selected_colour) {
     }
 }
 
+/** Toggle features on or off in the spectrum (eg background peaks, peak labels)
+ * @param {Event} event
+*/
+function SpectrumInputChange(event) {
+    if (event.target.type == "checkbox") { // Background
+        var wrapper = event.target.parentElement.parentElement;
+        var canvas = wrapper.querySelector(".canvas");
+        var update_axes = !wrapper.classList.contains("first") && !wrapper.classList.contains("second");
+        if (event.target.checked) { // Will be adding all background peaks
+            wrapper.classList.add(event.target.className);
+            if (update_axes && canvas.dataset.maxIntensity == canvas.dataset.initialMaxIntensityAssigned) {
+                canvas.dataset.maxIntensity = canvas.dataset.initialMaxIntensity;
+                canvas.style.setProperty("--max-intensity", canvas.dataset.maxIntensity);
+                UpdateSpectrumAxes(canvas)
+            }
+        } else { // Will be removing all background peaks
+            wrapper.classList.remove(event.target.className);
+            if (update_axes && canvas.dataset.maxIntensity == canvas.dataset.initialMaxIntensity) {
+                canvas.dataset.maxIntensity = canvas.dataset.initialMaxIntensityAssigned;
+                canvas.style.setProperty("--max-intensity", canvas.dataset.maxIntensity);
+                UpdateSpectrumAxes(canvas)
+            }
+        }
+    } else if (event.target.type == "range") { // Peak labels
+        var ele = document.getElementById(event.target.id + "_value");
+        ele.value = event.target.value;
+        event.target.parentElement.parentElement.parentElement.querySelectorAll(".canvas").forEach(canvas => SpectrumUpdateLabels(Number(event.target.value), canvas))
+    } else if (event.target.type == "number") { // Peak labels
+        var ele = document.getElementById(event.target.id.substring(0, event.target.id.length - 6));
+        ele.value = event.target.value;
+        event.target.parentElement.parentElement.parentElement.querySelectorAll(".canvas").forEach(canvas => SpectrumUpdateLabels(Number(event.target.value), canvas))
+    }
+}
+
 /** The mouse moved in the spectrum graph.
  * @param {MouseEvent} event
 */
 function SpectrumGraphMouseMove(event) {
     var data = event.target;
     if (data.classList.contains("point")) data = data.parentElement;
-    var spectrum = data.parentElement;
+    var spectrum = data.parentElement.parentElement;
 
     var baseline = data.getBoundingClientRect().top;
     var offset = event.clientY - baseline;
@@ -607,10 +451,14 @@ function SpectrumGraphMouseMove(event) {
     el.style.top = offset + "px";
     var el = spectrum.querySelector("#ruler-value");
 
-    let style = getComputedStyle(spectrum);
-    let min = Number(style.getPropertyValue(`--y-min`));
-    let max = Number(style.getPropertyValue(`--y-max`));
-    el.innerText = fancyRound(max, min, offset / data.clientHeight * - 1 * (max - min) + max, 1);
+    var absolute = spectrum.querySelector("#absolute").checked;
+    let y = absolute ? "abs" : "rel";
+
+    let style = getComputedStyle(data)
+    let min = Number(style.getPropertyValue(`--${y}-min`));
+    let max = Number(style.getPropertyValue(`--${y}-max`));
+    // TODO: on a point the offsetY is wrong (from itself instead of data)
+    el.innerText = fancyRound(max, min, offset / data.clientHeight * - 1 * (max - min) + max);
 }
 
 /** Zoom the spectrum manually.
@@ -622,341 +470,70 @@ function ManualZoom(event) {
     var max = Number(spectrum.querySelector(".mz-max").value);
     var maxI = Number(spectrum.querySelector(".intensity-max").value);
 
-    spectrum.querySelectorAll(".canvas-wrapper").forEach(canvas => Zoom(canvas, min, max, maxI));
+    spectrum.querySelectorAll(".canvas").forEach(canvas => Zoom(canvas, min, max, maxI));
 }
 
 /** Zoom the spectrum manually.
  * @param {Event} event
 */
 function ManualZoomSpectrumGraph(event) {
-    var min_y = Number(document.getElementById("error-graph-y-min").value);
-    var max_y = Number(document.getElementById("error-graph-y-max").value);
+    var spectrum = event.target.parentElement.parentElement;
+    var min_x = Number(spectrum.querySelector(".x-min").value);
+    var max_x = Number(spectrum.querySelector(".x-max").value);
+    var min_y = Number(spectrum.querySelector(".y-min").value);
+    var max_y = Number(spectrum.querySelector(".y-max").value);
+    var absolute = spectrum.querySelector("#absolute").checked;
+    var mz = spectrum.querySelector("#mz").checked;
 
-    document.getElementById("spectrum-wrapper")
-        .querySelectorAll(".error-graph").forEach(canvas => ZoomSpectrumGraph(canvas, min_y, max_y));
+    spectrum.querySelectorAll(".data").forEach(canvas => ZoomSpectrumGraph(canvas, min_x, max_x, min_y, max_y, absolute, mz));
 }
 
 /** Setup properties of the spectrum for publication
  * @param {Event} event
 */
-function GraphicsSettings(event) {
+function RenderSetup(event) {
     var cl = event.target.className;
-    let spectrum_wrapper = document.getElementById("spectrum-wrapper");
+    var spectrum = event.target.parentElement.parentElement;
     if (cl == "width") {
-        spectrum_wrapper.style.setProperty("--width", event.target.value);
+        spectrum.style.setProperty("--width", event.target.value);
     } else if (cl == "height") {
-        spectrum_wrapper.style.setProperty("--height", event.target.value);
+        spectrum.style.setProperty("--height", event.target.value);
     } else if (cl == "fs-peptide") {
-        spectrum_wrapper.style.setProperty("--fs-peptide", event.target.value);
+        spectrum.style.setProperty("--fs-peptide", event.target.value);
     } else if (cl == "stroke-peptide") {
-        spectrum_wrapper.style.setProperty("--stroke-peptide", event.target.value);
+        spectrum.style.setProperty("--stroke-peptide", event.target.value);
     } else if (cl == "fs-spectrum") {
-        spectrum_wrapper.style.setProperty("--fs-spectrum", event.target.value);
+        spectrum.style.setProperty("--fs-spectrum", event.target.value);
     } else if (cl == "stroke-spectrum") {
-        spectrum_wrapper.style.setProperty("--stroke-spectrum", event.target.value);
-    } else if (cl == "stroke-spectrum-unassigned") {
-        spectrum_wrapper.style.setProperty("--stroke-spectrum-unassigned", event.target.value);
-    }
-}
-
-/** Setup properties of the spectrum for publication
- * @param {Event} event
-*/
-function ErrorGraphSettings(event) {
-    var id = event.target.id;
-    let spectrum_wrapper = document.getElementById("spectrum-wrapper");
-    if (id == "error-graph-y-type-absolute") {
-        spectrum_wrapper.classList.toggle("error-graph-absolute");
-        spectrum_wrapper.classList.remove("error-graph-relative");
-        UpdateErrorGraph()
-    } else if (id == "error-graph-y-type-relative") {
-        spectrum_wrapper.classList.remove("error-graph-absolute");
-        spectrum_wrapper.classList.toggle("error-graph-relative");
-        UpdateErrorGraph()
-    } else if (id == "error-graph-intensity") {
-        spectrum_wrapper.classList.toggle("error-graph-intensity");
-    } else {
-        UpdateErrorGraph()
-    }
-}
-
-/**
- * Update for the whole error graph the --y values for all points
- */
-function UpdateErrorGraph() {
-    let spectrum_wrapper = document.getElementById("spectrum-wrapper");
-    let graph = document.getElementById("error-graph");
-    let points = graph.querySelectorAll(".point");
-    let relative = spectrum_wrapper.classList.contains("error-graph-relative");
-    let assigned_mode = document.getElementById("error-graph-x-type-assigned").checked;
-    let use_a = document.getElementById("error-graph-ion-a").checked;
-    let use_b = document.getElementById("error-graph-ion-b").checked;
-    let use_c = document.getElementById("error-graph-ion-c").checked;
-    let use_x = document.getElementById("error-graph-ion-x").checked;
-    let use_y = document.getElementById("error-graph-ion-y").checked;
-    let use_z = document.getElementById("error-graph-ion-z").checked;
-    let show_assigned = document.getElementById("error-graph-show-assigned").checked;
-    document.getElementById("error-graph-y-title").innerText =
-        "The error for all " +
-        (assigned_mode ? "assigned " : (show_assigned ? "" : "unassigned ")) +
-        "peaks as compared to " +
-        (assigned_mode ? "the annotation" : "the closest theoretical ion") +
-        " (" + (relative ? "ppm" : "Da") + ")";
-    let points_y = Array();
-
-    points.forEach((point) => {
-        let y = Infinity;
-        let label = "";
-        if (assigned_mode) {
-            if (relative) {
-                y = Number(point.dataset.aRel);
-            } else {
-                y = Number(point.dataset.aAbs);
-            }
-        } else {
-            if (!show_assigned && point.dataset.aRel != "undefined") {
-                // hide
-            } else if (relative) {
-                if (use_a && Math.abs(y) > Math.abs(Number(point.dataset.uARelValue))) {
-                    y = Number(point.dataset.uARelValue);
-                    label = point.dataset.uARelFragment
-                }
-                if (use_b && Math.abs(y) > Math.abs(Number(point.dataset.uBRelValue))) {
-                    y = Number(point.dataset.uBRelValue);
-                    label = point.dataset.uBRelFragment
-                }
-                if (use_c && Math.abs(y) > Math.abs(Number(point.dataset.uCRelValue))) {
-                    y = Number(point.dataset.uCRelValue);
-                    label = point.dataset.uCRelFragment
-                }
-                if (use_x && Math.abs(y) > Math.abs(Number(point.dataset.uXRelValue))) {
-                    y = Number(point.dataset.uXRelValue);
-                    label = point.dataset.uXRelFragment
-                }
-                if (use_y && Math.abs(y) > Math.abs(Number(point.dataset.uYRelValue))) {
-                    y = Number(point.dataset.uYRelValue);
-                    label = point.dataset.uYRelFragment
-                }
-                if (use_z && Math.abs(y) > Math.abs(Number(point.dataset.uZRelValue))) {
-                    y = Number(point.dataset.uZRelValue);
-                    label = point.dataset.uZRelFragment
-                }
-            } else {
-                if (use_a && Math.abs(y) > Math.abs(Number(point.dataset.uAAbsValue))) {
-                    y = Number(point.dataset.uAAbsValue);
-                    label = point.dataset.uAAbsFragment
-                }
-                if (use_b && Math.abs(y) > Math.abs(Number(point.dataset.uBAbsValue))) {
-                    y = Number(point.dataset.uBAbsValue);
-                    label = point.dataset.uBAbsFragment
-                }
-                if (use_c && Math.abs(y) > Math.abs(Number(point.dataset.uCAbsValue))) {
-                    y = Number(point.dataset.uCAbsValue);
-                    label = point.dataset.uCAbsFragment
-                }
-                if (use_x && Math.abs(y) > Math.abs(Number(point.dataset.uXAbsValue))) {
-                    y = Number(point.dataset.uXAbsValue);
-                    label = point.dataset.uXAbsFragment
-                }
-                if (use_y && Math.abs(y) > Math.abs(Number(point.dataset.uYAbsValue))) {
-                    y = Number(point.dataset.uYAbsValue);
-                    label = point.dataset.uYAbsFragment
-                }
-                if (use_z && Math.abs(y) > Math.abs(Number(point.dataset.uZAbsValue))) {
-                    y = Number(point.dataset.uZAbsValue);
-                    label = point.dataset.uZAbsFragment
-                }
-            }
-        }
-        if (Number.isNaN(y) || y == Infinity) {
-            point.classList.toggle("hidden", true);
-        } else {
-            point.classList.toggle("hidden", false);
-            point.style.setProperty("--y", y);
-            point.dataset.label = label;
-            points_y.push(y);
-        }
-    })
-
-    // Call 
-    invoke("density_graph", { data: points_y }).then((result) => {
-        document.getElementById("error-graph-density").innerHTML = result;
-    }).catch((error) => {
-        console.error("density estimation wrong", error)
-    })
-}
-
-/** Setup properties of the spectrum for publication
- * @param {Event} event
-*/
-let selected_colour = "default";
-function PeptideSettings(event) {
-    var t = event.target;
-    let spectrum_wrapper = document.getElementById("spectrum-wrapper");
-    if (t.id == "spectrum-compact") {
-        spectrum_wrapper.classList.toggle("compact");
-    } else if (t.name == "highlight") {
-        selected_colour = t.value;
-    } else if (t.id == "clear-colour") {
-        spectrum_wrapper.querySelectorAll(".peptide>span").forEach(item => item.classList.remove("red", "green", "blue", "yellow", "purple", "default", "highlight"))
-        spectrum_wrapper.querySelectorAll(".ion-series .permanent").forEach(item => item.classList.remove("permanent"))
-        spectrum_wrapper.querySelectorAll(".peak").forEach(item => { item.classList.remove("red", "green", "blue", "yellow", "purple", "default", "highlight"); item.dataset.n = 0; })
-        spectrum_wrapper.querySelectorAll(".point").forEach(item => { item.classList.remove("red", "green", "blue", "yellow", "purple", "default", "highlight"); item.dataset.n = 0; })
-        spectrum_wrapper.querySelectorAll(".canvas").forEach(item => item.classList.remove("highlight"))
-    }
-}
-
-/** Setup properties of the spectrum for publication
- * @param {Event} event
-*/
-function SpectrumSettings(event) {
-    var t = event.target;
-    var cl = t.className;
-    let spectrum_wrapper = document.getElementById("spectrum-wrapper");
-    let canvas = spectrum_wrapper.querySelector(".canvas-wrapper");
-    if (cl == "theoretical") {
-        spectrum_wrapper.classList.toggle("theoretical");
-    } else if (t.id == "peak-colour-ion") {
-        spectrum_wrapper.classList.add("legend-ion");
-        spectrum_wrapper.classList.remove("legend-peptide", "legend-peptidoform", "legend-none");
-    } else if (t.id == "peak-colour-peptide") {
-        spectrum_wrapper.classList.remove("legend-ion", "legend-peptidoform", "legend-none");
-        spectrum_wrapper.classList.add("legend-peptide");
-    } else if (t.id == "peak-colour-peptidoform") {
-        spectrum_wrapper.classList.remove("legend-ion", "legend-peptide", "legend-none");
-        spectrum_wrapper.classList.add("legend-peptidoform");
-    } else if (t.id == "peak-colour-none") {
-        spectrum_wrapper.classList.remove("legend-ion", "legend-peptide", "legend-peptidoform");
-        spectrum_wrapper.classList.add("legend-none");
-    } else if (t.id == "peak-distance") {
-        if (spectrum_wrapper.classList.contains("ruler")) {
-            spectrum_wrapper.classList.remove("ruler");
-            ruler_mode = false;
-        } else {
-            spectrum_wrapper.classList.add("ruler");
-            ruler_mode = true;
-        }
-    } else if (t.id == "force-show-none") {
-        spectrum_wrapper.classList.remove("force-show-label", "force-show-m-z", "force-show-hide");
-    } else if (t.id == "force-show-label") {
-        spectrum_wrapper.classList.remove("force-show-m-z", "force-show-hide");
-        spectrum_wrapper.classList.add("force-show-label");
-    } else if (t.id == "force-show-m-z") {
-        spectrum_wrapper.classList.remove("force-show-label", "force-show-hide");
-        spectrum_wrapper.classList.add("force-show-m-z");
-    } else if (t.id == "force-show-hide") {
-        spectrum_wrapper.classList.remove("force-show-label", "force-show-m-z");
-        spectrum_wrapper.classList.add("force-show-hide");
-    } else if (t.id == "force-show-clear") {
-        spectrum_wrapper.querySelectorAll(".peak").forEach(element => { delete element.dataset.showLabelManually; delete element.dataset.showMZManually; });
-    } else if (cl == "unassigned") {
-        if (t.checked) { // Will be adding all background peaks
-            spectrum_wrapper.classList.add('show-unassigned');
-            if (Number(canvas.dataset.maxIntensity) == Number(canvas.dataset.initialMaxIntensityAssigned)) {
-                canvas.dataset.maxIntensity = canvas.dataset.initialMaxIntensity;
-                canvas.style.setProperty("--max-intensity", canvas.dataset.maxIntensity);
-                UpdateSpectrumAxes(canvas)
-            }
-        } else { // Will be removing all background peaks
-            spectrum_wrapper.classList.remove('show-unassigned');
-            if (canvas.dataset.maxIntensity == canvas.dataset.initialMaxIntensity) {
-                canvas.dataset.maxIntensity = canvas.dataset.initialMaxIntensityAssigned;
-                canvas.style.setProperty("--max-intensity", canvas.dataset.maxIntensity);
-                UpdateSpectrumAxes(canvas)
-            }
-        }
-    } else if (t.id == "spectrum-label-charge") {
-        spectrum_wrapper.classList.toggle("show-charge", t.checked);
-    } else if (t.id == "spectrum-label-series") {
-        spectrum_wrapper.classList.toggle("show-series", t.checked);
-    } else if (t.id == "spectrum-label-glycan-id") {
-        spectrum_wrapper.classList.toggle("show-glycan-id", t.checked);
-    } else if (t.id == "spectrum-label-peptide-id") {
-        spectrum_wrapper.classList.toggle("show-peptide-id", t.checked);
-    } else if (t.id == "spectrum-label-neutral-losses") {
-        spectrum_wrapper.classList.toggle("show-neutral-losses", t.checked);
-    } else if (t.id == "spectrum-label-cross-links") {
-        spectrum_wrapper.classList.toggle("show-cross-links", t.checked);
-    } else if (t.id == "spectrum-label-ambiguous-amino-acids") {
-        spectrum_wrapper.classList.toggle("show-ambiguous-amino-acids", t.checked);
-    } else if (t.id == "spectrum-label-modifications") {
-        spectrum_wrapper.classList.toggle("show-modifications", t.checked);
-    } else if (t.id == "spectrum-label-charge-carriers") {
-        spectrum_wrapper.classList.toggle("show-charge-carriers", t.checked);
-    } else if (t.id == "rotate-label") {
-        spectrum_wrapper.classList.toggle("rotate-label", t.checked);
-    } else if (t.id == "spectrum-mz-min") {
-        canvas.dataset.minMz = Number(t.value);
-        canvas.style.setProperty("--min-mz", canvas.dataset.minMz);
-        UpdateSpectrumAxes(canvas)
-    } else if (t.id == "spectrum-mz-max") {
-        canvas.dataset.maxMz = Number(t.value);
-        canvas.style.setProperty("--max-mz", canvas.dataset.maxMz);
-        UpdateSpectrumAxes(canvas)
-    } else if (t.id == "spectrum-intensity-max") {
-        canvas.dataset.maxIntensity = Number(t.value);
-        canvas.style.setProperty("--max-intensity", canvas.dataset.maxIntensity);
-        UpdateSpectrumAxes(canvas)
-    } else if (t.id == "spectrum-ticks-y" || t.id == "spectrum-ticks-x") {
-        UpdateSpectrumAxes(canvas)
-    } else if (t.type == "range" || t.type == "number") { // Peak labels + masses
-        var ele = document.getElementById(
-            (t.type == "number") ?
-                t.id.substring(0, t.id.length - 6)
-                : t.id + "-value");
-        ele.value = t.value;
-
-        spectrum_wrapper.querySelectorAll(".canvas-spectrum").forEach(
-            canvas => SpectrumUpdateLabels(canvas))
-    } else if (t.id == "y-sqrt") {
-        spectrum_wrapper.classList.toggle("y-sqrt", t.checked);
-        UpdateSpectrumAxes(canvas)
-    } else if (t.id == "y-percentage") {
-        spectrum_wrapper.classList.toggle("y-percentage", t.checked);
-        UpdateSpectrumAxes(canvas)
+        spectrum.style.setProperty("--stroke-spectrum", event.target.value);
+    } else if (cl == "compact") {
+        spectrum.classList.toggle("compact");
     }
 }
 
 /** Update the spectrum to only show the label for peaks within the given percentage group
- * @param {Element} canvas the canvas ('.canvas') to work on
+ * @param {Number} value the percentage to include (0-100)
+ * @param {Element} canvas the canvas to work on
 */
-function SpectrumUpdateLabels(canvas) {
-    const max = Number(canvas.parentElement.style.getPropertyValue("--max-intensity"));
-    const label_value = Number(document.getElementById("spectrum-label-value").value);
-    const mz_value = Number(document.getElementById("spectrum-m-z-value").value);
-    const label_threshold = (100 - label_value) / 100 * max;
-    const mz_threshold = (100 - mz_value) / 100 * max;
+function SpectrumUpdateLabels(value, canvas) {
+    var style = window.getComputedStyle(canvas);
+    var max = Number(style.getPropertyValue("--max-intensity"));
 
-    setTimeout(() => {
-        for (let index = 1; index < canvas.children.length; index++) {
-            const peak = canvas.children[index];
-            const intensity = Number(peak.style.getPropertyValue("--intensity"));
-            // Update shown labels
-            if (label_value != 0 && intensity >= label_threshold) {
-                peak.dataset.showLabel = "true";
-            } else {
-                peak.dataset.showLabel = "";
-            }
-            if (mz_value != 0 && intensity >= mz_threshold) {
-                peak.dataset.showMZ = "true";
-            } else {
-                peak.dataset.showMZ = "";
-            }
-            // Update cut peaks
-            if (intensity > max) {
-                peak.dataset.cut = "true";
-            } else {
-                peak.dataset.cut = "";
-            }
+    var peaks = canvas.children;
+    for (let i = 0; i < peaks.length; i++) {
+        var v = Number(window.getComputedStyle(peaks[i]).getPropertyValue("--intensity"));
+        if (v > max * (100 - value) / 100) {
+            peaks[i].classList.add("label");
+        } else {
+            peaks[i].classList.remove("label");
         }
-    }, 0)
+    }
 }
 
 var startPoint;
 var selection;
 var linked_selection;
 var last_selection;
-var ruler_mode = false;
 
 function spectrumDragStart(event) {
     var wrapper = event.target;
@@ -1039,21 +616,19 @@ function spectrumDragOut(event) {
             linked_selection.hidden = true;
             linked_selection.classList.remove("linked");
         }
-        selection = undefined;
-        linked_selection = undefined;
-        startPoint = undefined;
-        first_anchor = undefined;
+        selection = undefined
+        linked_selection = undefined
+        startPoint = undefined
 
-        document.querySelector("#spectrum-wrapper").classList.remove("distance");
         document.querySelectorAll(".wrapper.dragging").forEach(e => e.classList.remove("dragging"));
     }
 }
 
 function spectrumDragEnd(event) {
-    var canvas = event.target.querySelector(".canvas-wrapper");
+    var canvas = event.target.querySelector(".canvas");
     if (startPoint != undefined) {
         var d = canvas.dataset;
-        var box = canvas.querySelector(".canvas").getBoundingClientRect();
+        var box = canvas.getBoundingClientRect();
         var wrapper_box = event.target.getBoundingClientRect();
         var width = box.width;
         var height = box.height;
@@ -1062,11 +637,6 @@ function spectrumDragEnd(event) {
         startPoint = startPoint + wrapper_box.x - boxX;
         var min = Math.max(0, Math.min(startPoint, event.pageX - boxX)) / width;
         var max = Math.min(width, Math.max(startPoint, event.pageX - boxX)) / width;
-        if (max - min < 0.005) {
-            // Do not zoom if the user only clicked once and did not move considerably in the drag event
-            spectrumDragOut(event);
-            return;
-        }
         var minMz = Number(d.minMz);
         var maxMz = Number(d.maxMz);
         var maxIntensity = Number(d.maxIntensity);
@@ -1083,123 +653,54 @@ function spectrumDragEnd(event) {
     }
 }
 
-var first_anchor;
-
-function spectrumDistanceStart(event) {
-    startPoint = undefined;
-    first_anchor = event.target;
-    while (!first_anchor.classList.contains("peak")) {
-        first_anchor = first_anchor.parentElement;
-    }
-    event.preventDefault();
-    document.querySelector("#spectrum-wrapper").classList.add("distance");
-}
-
-function spectrumDistanceEnd(event) {
-    if (first_anchor != undefined) {
-        let second_anchor = event.target;
-        while (!second_anchor.classList.contains("peak")) {
-            second_anchor = second_anchor.parentElement;
-        }
-        if (first_anchor == second_anchor) {
-            document.querySelector("#spectrum-wrapper").classList.remove("distance");
-            first_anchor = undefined;
-            return;
-        }
-
-        const canvasWrapper = document.querySelector("#spectrum-wrapper .canvas-wrapper");
-        const intensity = Math.min(Number(first_anchor.style.getPropertyValue("--intensity")), Number(second_anchor.style.getPropertyValue("--intensity"))) / 2;
-        const start_mz = Math.min(Number(first_anchor.style.getPropertyValue("--mz")), Number(second_anchor.style.getPropertyValue("--mz")));
-        const end_mz = Math.max(Number(first_anchor.style.getPropertyValue("--mz")), Number(second_anchor.style.getPropertyValue("--mz")));
-        const text = distanceLabel(Number(canvasWrapper.dataset.maxMz), Number(canvasWrapper.dataset.minMz), end_mz - start_mz);
-
-        let distance = document.createElement("span");
-        distance.className = "distance";
-        distance.style.setProperty("--start-mz", start_mz);
-        distance.style.setProperty("--end-mz", end_mz);
-        distance.style.setProperty("--intensity", intensity);
-        distance.dataset.distance = end_mz - start_mz;
-        distance.dataset.label = text;
-        distance.addEventListener("click", event => event.target.remove());
-
-        document.querySelector("#spectrum-wrapper .canvas").appendChild(distance);
-        first_anchor = undefined;
-        document.querySelector("#spectrum-wrapper").classList.remove("distance");
-    }
-}
-
-export function spectrumClearDistanceLabels() {
-    document.querySelectorAll("#spectrum-wrapper .distance").forEach(element => element.remove());
-}
-
-function spectrumScroll(event) {
-    event.preventDefault(); // Prevent page scrolling (also when not on the canvas)
-    let target = event.target;
-    while (!target.classList.contains("canvas")) {
-        target = target.parentElement;
-    }
-    const wrapper = target.parentElement;
-    const minMz = Number(wrapper.dataset.minMz);
-    const maxMz = Number(wrapper.dataset.maxMz);
-
-    if (Math.abs(event.deltaY) != 0 && event.ctrlKey) { // Vertical scroll + control -> zoom in on Y axis
-        let factor = 1 + 5 * event.deltaY / 10000; // Prevent scrolling past 0
-        Zoom(wrapper, minMz, maxMz, Number(wrapper.dataset.maxIntensity) * factor);
-    } else if (Math.abs(event.deltaX) != 0 || (Math.abs(event.deltaY) != 0 && event.shiftKey)) { // Horizontal scroll -> pan X axis
-        let delta = Math.abs(event.deltaX) != 0 ? event.deltaX : event.deltaY;
-        delta = Math.max(-minMz, delta / 10000 * (maxMz - minMz)); // Prevent scrolling past 0
-        Zoom(wrapper, minMz + delta, maxMz + delta, Number(wrapper.dataset.maxIntensity));
-    } else if (Math.abs(event.deltaY) != 0) { // Vertical scroll -> zoom in on X axis
-        // Smaller thing (95%) centred to location
-        let box = target.getBoundingClientRect();
-        let center = (event.pageX - box.x) / box.width;
-        let delta = -event.deltaY / 10000 * 5 * (maxMz - minMz);
-        Zoom(wrapper, Math.max(0, minMz + delta * center), maxMz - delta * (1 - center), Number(wrapper.dataset.maxIntensity));
-    }
-}
-
-let last_max_intensity = undefined;
-function Zoom(canvas_wrapper, min, max, maxI) {
-    canvas_wrapper.classList.add("zoomed");
-    canvas_wrapper.dataset.minMz = min;
-    canvas_wrapper.dataset.maxMz = max;
-    canvas_wrapper.dataset.maxIntensity = maxI;
-    canvas_wrapper.style.setProperty("--min-mz", min);
-    canvas_wrapper.style.setProperty("--max-mz", max);
-    canvas_wrapper.style.setProperty("--max-intensity", canvas_wrapper.dataset.maxIntensity);
-
-    if (last_max_intensity != maxI) {
-        SpectrumUpdateLabels(canvas_wrapper.querySelector(".canvas"));
-    }
-
-    UpdateSpectrumAxes(canvas_wrapper)
-
-    document.getElementById("spectrum-mz-min").value = fancyRound(max, min, min);
-    document.getElementById("spectrum-mz-max").value = fancyRound(max, min, max);
-    document.getElementById("spectrum-intensity-max").value = fancyRound(Number(canvas_wrapper.dataset.maxIntensity), 0, Number(canvas_wrapper.dataset.maxIntensity));
-    last_max_intensity = maxI;
-}
-
-function ZoomSpectrumGraph(canvas, min_y, max_y) {
+function Zoom(canvas, min, max, maxI) {
     canvas.classList.add("zoomed");
+    canvas.dataset.minMz = min;
+    canvas.dataset.maxMz = max;
+    canvas.dataset.maxIntensity = maxI;
+    canvas.style.setProperty("--min-mz", min);
+    canvas.style.setProperty("--max-mz", max);
+    canvas.style.setProperty("--max-intensity", canvas.dataset.maxIntensity);
 
-    var spectrum_graph = canvas.parentElement.parentElement.parentElement;
-    canvas.parentElement.style.setProperty("--y-min", fancyRound(max_y, min_y, min_y));
-    canvas.parentElement.style.setProperty("--y-max", fancyRound(max_y, min_y, max_y));
+    var spectrum = canvas.parentElement.parentElement.parentElement;
+    spectrum.querySelector(".mz-min").value = fancyRound(max, min, min);
+    spectrum.querySelector(".mz-max").value = fancyRound(max, min, max);
+    spectrum.querySelector(".intensity-max").value = fancyRound(canvas.dataset.maxIntensity, 0, canvas.dataset.maxIntensity);
+
+    UpdateSpectrumAxes(canvas)
+}
+
+function ZoomSpectrumGraph(canvas, min_x, max_x, min_y, max_y, absolute, mz) {
+    canvas.classList.add("zoomed");
+    // canvas.dataset.minMz = min;
+    // canvas.dataset.maxMz = max;
+    // canvas.dataset.maxIntensity = maxI;
+    let x = mz ? "mz" : "mass";
+    let y = absolute ? "abs" : "rel";
+    canvas.style.setProperty(`--${x}-min`, min_x);
+    canvas.style.setProperty(`--${x}-max`, max_x);
+    canvas.style.setProperty(`--${y}-min`, min_y);
+    canvas.style.setProperty(`--${y}-max`, max_y);
+
+    var spectrum_graph = canvas.parentElement.parentElement;
+    spectrum_graph.querySelector(".x-min").value = fancyRound(max_x, min_x, min_x);
+    spectrum_graph.querySelector(".x-max").value = fancyRound(max_x, min_x, max_x);
     spectrum_graph.querySelector(".y-min").value = fancyRound(max_y, min_y, min_y);
     spectrum_graph.querySelector(".y-max").value = fancyRound(max_y, min_y, max_y);
 
-    spectrum_graph.parentElement.querySelector('.error-graph-y-axis .min').innerText = fancyRound(max_y, min_y, min_y);
-    spectrum_graph.parentElement.querySelector('.error-graph-y-axis .max').innerText = fancyRound(max_y, min_y, max_y);
+    spectrum_graph.querySelector(`.min.${x}`).innerText = fancyRound(max_x, min_x, min_x);
+    spectrum_graph.querySelector(`.max.${x}`).innerText = fancyRound(max_x, min_x, max_x);
+    spectrum_graph.querySelector(`.min.${y}`).innerText = fancyRound(max_y, min_y, min_y);
+    spectrum_graph.querySelector(`.max.${y}`).innerText = fancyRound(max_y, min_y, max_y);
 
     if (max_y > 0 && min_y > 0) spectrum_graph.querySelector(".x-axis").classList.add("hug-bottom");
     else spectrum_graph.querySelector(".x-axis").classList.remove("hug-bottom");
 }
 
 function spectrumZoomOut(event) {
-    var spectrum = document.querySelector("#spectrum-wrapper");
+    var spectrum = event.target.parentElement.parentElement.parentElement.parentElement;
     var min, max, maxI = 0;
-    spectrum.querySelectorAll(".canvas-wrapper").forEach(canvas => {
+    spectrum.querySelectorAll(".canvas").forEach(canvas => {
         var d = canvas.dataset;
         d.minMz = 0;
         d.maxMz = d.initialMaxMz;
@@ -1210,101 +711,49 @@ function spectrumZoomOut(event) {
         canvas.classList.remove("zoomed");
 
         UpdateSpectrumAxes(canvas)
-        min = Number(d.minMz);
-        max = Number(d.maxMz);
-        maxI = Number(d.maxIntensity);
-
-        SpectrumUpdateLabels(canvas.querySelector(".canvas-spectrum"));
+        min = d.minMz;
+        max = d.maxMz;
+        maxI = d.maxIntensity;
     });
     spectrum.querySelector(".mz-min").value = fancyRound(max, min, min);
     spectrum.querySelector(".mz-max").value = fancyRound(max, min, max);
     spectrum.querySelector(".intensity-max").value = fancyRound(maxI, 0, maxI);
 }
 
-function fancyRound(max, min, value, additional = 0) {
-    const diff = max - min;
-    const digits = Math.max(Math.ceil(-Math.log10(diff) + 2 + additional), 0);
-    return value.toFixed(digits + additional);
-}
-
-function distanceLabel(max, min, value) {
-    const diff = max - min;
-    const zoom_digits = Math.max(Math.ceil(-Math.log10(diff) + 2), 0);
-    const number_digits = Math.max(Math.ceil(-Math.log10(value) + 3), 0);
-    return value.toFixed(Math.max(zoom_digits, number_digits));
+function fancyRound(max, min, value) {
+    var factor = max - min < 5 ? 100 : max - min < 50 ? 10 : 1;
+    return Math.round(value * factor) / factor;
 }
 
 // Give the canvas element
-function UpdateSpectrumAxes(canvas_wrapper) {
-    const spectrum_wrapper = canvas_wrapper.parentElement.parentElement;
-
+function UpdateSpectrumAxes(canvas) {
     // Update x-axis
-    const x_axis = canvas_wrapper.children[2]; // x-axis
-    const x_ticks = x_axis.children;
-    const x_ticks_number = Number(document.getElementById("spectrum-ticks-x").value);
-    const x_ticks_delta = x_ticks.length - x_ticks_number;
-    if (x_ticks_delta < 0) {
-        for (let i = 0; i < Math.abs(x_ticks_delta); i++) {
-            let new_tick = document.createElement("span");
-            new_tick.classList.add("tick");
-            x_axis.appendChild(new_tick);
-        }
-    } else if (x_ticks_delta > 0) {
-        for (let i = 0; i < Math.abs(x_ticks_delta); i++) {
-            x_axis.children[0].remove();
-        }
+    var axis = canvas.parentElement.getElementsByClassName("x-axis")[0];
+    var ticks = axis.children;
+    var min = Number(canvas.dataset.minMz);
+    var max = Number(canvas.dataset.maxMz);
+    for (let i = 0; i < ticks.length; i++) {
+        ticks[i].innerText = fancyRound(max, min, min + i / 4 * (max - min))
     }
-    const min_mz = Number(canvas_wrapper.dataset.minMz);
-    const max_mz = Number(canvas_wrapper.dataset.maxMz);
-    const diff_mz = max_mz - min_mz;
-    const digits_mz = Math.max(Math.ceil(-Math.log10(diff_mz) + 2), 0)
-    for (let i = 0; i < x_ticks.length; i++) {
-        x_ticks[i].innerText = (min_mz + i / (x_ticks.length - 1) * (diff_mz)).toFixed(digits_mz);
-    }
-
-    // Update spectrum graph axes
-    canvas_wrapper.querySelector('.error-graph .x-axis .min').innerText = min_mz.toFixed(digits_mz);
-    canvas_wrapper.querySelector('.error-graph .x-axis .max').innerText = max_mz.toFixed(digits_mz);
 
     // Update y-axis
-    const y_axis = canvas_wrapper.children[0]; // y-axis
-    const y_ticks = y_axis.children; // y-axis
-    const y_ticks_number = Number(document.getElementById("spectrum-ticks-y").value);
-    const y_ticks_delta = y_ticks.length - y_ticks_number;
-    if (y_ticks_delta < 0) {
-        for (let i = 0; i < Math.abs(y_ticks_delta); i++) {
-            let new_tick = document.createElement("span");
-            new_tick.classList.add("tick");
-            y_axis.appendChild(new_tick);
-        }
-    } else if (y_ticks_delta > 0) {
-        for (let i = 0; i < y_ticks_delta; i++) {
-            y_axis.children[0].remove();
-        }
-    }
-    const sqrt = spectrum_wrapper.classList.contains("y-sqrt");
-    const percent = spectrum_wrapper.classList.contains("y-percentage");
-    const max_y = Number(canvas_wrapper.dataset.maxIntensity);
-    const max_y_initial = Number(canvas_wrapper.dataset.initialMaxIntensity);
-
-    for (let i = 0; i < y_ticks.length; i++) {
-        let v = i / (y_ticks.length - 1) * max_y;
-        if (sqrt) v = Math.sqrt(v);
-        if (percent) v = v / max_y_initial * 100;
-        if (sqrt && percent) v = Math.sqrt(i / (y_ticks.length - 1) * max_y) / Math.sqrt(max_y_initial) * 100;
-
+    var axis = canvas.parentElement.getElementsByClassName("y-axis")[0];
+    var ticks = axis.children;
+    var max = Number(canvas.dataset.maxIntensity);
+    for (let i = 0; i < ticks.length; i++) {
         if (i == 0)
-            y_ticks[i].innerText = "0";
-        else if (percent)
-            y_ticks[i].innerText = Math.round(v);
+            ticks[i].innerText = "0";
         else
-            y_ticks[i].innerText = Math.round(v).toExponential(2);
+            ticks[i].innerText = Math.round(i / 4 * (max)).toExponential(2);
     }
 
-    // Update distance labels 
-    canvas_wrapper.querySelectorAll(".distance").forEach(element => {
-        const distance = Number(element.dataset.distance);
-        const digits_number = Math.max(Math.ceil(-Math.log10(distance) + 3), 0)
-        element.dataset.label = distance.toFixed(Math.max(digits_mz, digits_number));
-    });
+    var peaks = canvas.children;
+    for (let i = 0; i < peaks.length; i++) {
+        var v = Number(window.getComputedStyle(peaks[i]).getPropertyValue("--intensity"));
+        if (v > max) {
+            peaks[i].classList.add("cut");
+        } else {
+            peaks[i].classList.remove("cut");
+        }
+    }
 }
